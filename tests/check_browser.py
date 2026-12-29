@@ -10,6 +10,61 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_filters(page):
+    url = (ROOT / "web-ui/index.html").as_uri()
+    page.goto(url + "?g=enter&lang=zh&a=0&t=horror,emotional&page=2")
+    side = page.locator("#side")
+    primary = page.locator("#groups button:visible")
+    moods = page.locator("#moods")
+    assert side.locator("button").count() == 2
+    assert side.locator(".n").all_text_contents() == ["1450", "265"]
+    assert "文字" in side.locator("[aria-pressed=true]").inner_text()
+    assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
+    assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
+    assert moods.locator("[aria-pressed=true]").all_text_contents() == ["感性", "恐怖"]
+    assert page.locator(".pbtn.cur").inner_text() == "2"
+    page.locator('[data-group="layout"]').click()
+    assert "g=layout" in page.url and "page=" not in page.url
+    assert page.evaluate("""() => [...document.querySelectorAll('#grid canvas')].every(cv =>
+      cv.dataset.g === 'layout' && groupOf('layout').items.find(it => it.key === cv.dataset.k)
+        .tags.some(t => t === 'horror' || t === 'emotional'))""")
+    moods.get_by_text("全部", exact=True).click()
+    assert "t=" not in page.url and "364" in page.locator("#count").inner_text()
+    side.locator('[data-section="video"]').click()
+    assert primary.all_text_contents() == ["运镜", "特效", "转场"]
+    assert "g=cam" in page.url
+    page.locator('[data-group="trans"]').click()
+    page.locator('[data-t="glitch"]').click()
+    assert "g=trans" in page.url and "t=glitch" in page.url
+    page.select_option("#lang", "en")
+    assert primary.all_text_contents() == ["Camera", "Effects", "Transition"]
+    assert moods.locator("[aria-pressed=true]").inner_text() == "Glitch"
+    side.locator('[data-section="text"]').click()
+    assert "g=layout" in page.url and "t=glitch" in page.url
+    side.locator('[data-section="video"]').click()
+    assert "g=trans" in page.url
+    page.reload()
+    assert "Video" in side.locator("[aria-pressed=true]").inner_text()
+    assert page.locator("#groups [aria-pressed=true]").inner_text() == "Transition"
+    switch = page.locator("#animBtn")
+    assert switch.get_attribute("aria-checked") == "false"
+    off = switch.evaluate("el => getComputedStyle(el, '::after').backgroundImage")
+    page.locator("#animBtn").click()
+    assert switch.get_attribute("aria-checked") == "true"
+    assert off != switch.evaluate("el => getComputedStyle(el, '::after').backgroundImage")
+    assert "a=0" not in page.url
+    page.locator("#animBtn").click()
+    page.set_viewport_size({"width": 390, "height": 760})
+    side.locator('[data-section="text"]').click()
+    for lang in ("en", "ja", "zh"):
+        page.select_option("#lang", lang)
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert primary.count() == 7
+    for row in ("#groups", "#moods"):
+        assert page.locator(row + " button:visible").evaluate_all("bs => new Set(bs.map(b=>b.offsetTop)).size") == 1
+    page.set_viewport_size({"width": 1280, "height": 760})
+
+
 def check():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -19,6 +74,7 @@ def check():
         page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
         page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
         page.context.set_offline(True)
+        check_filters(page)
         page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&s=hrCurse&q=xdRipple&a=0&t=calm")
         page.wait_for_selector('#grid canvas[data-k="xdRipple"][data-ready="1"]')
         assert page.locator("#grid .card").count() == 1
@@ -47,7 +103,7 @@ def check():
                 && !text.includes('undefined') && !text.includes('{');
             }))"""), lang
         page.locator("#q").fill("barcode")
-        page.locator("#side button").nth(4).click()
+        page.locator('[data-group="decor"]').click()
         page.locator('[data-t="calm"]').click()
         page.locator('.card:has(canvas[data-k="barcode"])').click()
         prompt = page.evaluate("window.copied")
