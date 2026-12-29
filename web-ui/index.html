@@ -204,7 +204,8 @@ function localize() {
 }
 
 const PAGE_SIZE = 60;
-let cur = DATA.groups[0].id, q = '', tags = new Set(), page = 1;
+const sections = ['trans', 'cam', 'fx', 'text'];
+let cur = sections[0], q = '', tags = new Set(), page = 1;
 let exactKey = false;
 
 /* ---------- URL state (?g=&page=&q=&key=&t=&lang=&a=) ---------- */
@@ -317,7 +318,7 @@ function renderTabs() {
   sidebar.replaceChildren();
   groups.replaceChildren();
   moods.replaceChildren();
-  for (const id of ['text', 'cam', 'fx', 'trans']) {
+  for (const id of sections) {
     const total = id === 'text' ? textGroups.reduce((n, k) => n + groupOf(k).items.length, 0) : groupOf(id).items.length;
     const b = filterButton('', 'side-btn', () => switchGroup(id === 'text' ? lastText : id));
     b.dataset.section = id;

@@ -21,12 +21,20 @@ def check_tag_sizes(page):
 
 def check_filters(page):
     url = (ROOT / "web-ui/index.html").as_uri()
-    page.goto(url + "?g=enter&lang=zh&a=0&t=horror,glitch,emotional&page=2")
     side = page.locator("#side")
+    for query in ("", "?g=unknown"):
+        page.goto(url + query)
+        assert "g=trans" in page.url
+        assert side.locator("[aria-pressed=true]").get_attribute("data-section") == "trans"
+        assert page.locator('#grid canvas[data-g="trans"]').count() == 59
+        assert not page.locator("#primaryRow").is_visible()
+    side.locator('[data-section="text"]').click()
+    assert "g=layout" in page.url
+    page.goto(url + "?g=enter&lang=zh&a=0&t=horror,glitch,emotional&page=2")
     primary = page.locator("#groups button:visible")
     moods = page.locator("#moods")
-    assert side.locator("button span:first-child").all_text_contents() == ["文字", "运镜", "特效", "转场"]
-    assert side.locator(".n").all_text_contents() == ["1450", "72", "139", "59"]
+    assert side.locator("button span:first-child").all_text_contents() == ["转场", "运镜", "特效", "文字"]
+    assert side.locator(".n").all_text_contents() == ["59", "72", "139", "1450"]
     assert "文字" in side.locator("[aria-pressed=true]").inner_text()
     assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
     assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
@@ -85,7 +93,7 @@ def check_filters(page):
     page.locator('[data-t="glitch"]').click()
     assert "g=trans" in page.url and "t=glitch" in page.url
     page.select_option("#lang", "en")
-    assert side.locator("button span:first-child").all_text_contents() == ["Text", "Camera", "Effects", "Transition"]
+    assert side.locator("button span:first-child").all_text_contents() == ["Transition", "Camera", "Effects", "Text"]
     assert moods.locator("[aria-pressed=true]").inner_text() == "Glitch"
     side.locator('[data-section="text"]').click()
     assert "g=layout" in page.url and "t=glitch" in page.url
