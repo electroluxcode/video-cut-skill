@@ -171,7 +171,7 @@ def check_detail(page):
             assert prompt.endswith(page.url) and f"--technique {group}/{key}" in prompt
             assert notice.is_visible() and notice.inner_text() == page.evaluate("ui.promptCopied")
             assert f"lang={code}" in page.locator("#library").get_attribute("href")
-            path, line = page.locator("code").inner_text().split(":")
+            path, line = page.locator("#source code").inner_text().split(":")
             assert key in (ROOT / path).read_text("utf8").splitlines()[int(line)-1]
             assert page.locator("#source").get_attribute("href").endswith(path+":"+line)
         if group == "cam":
@@ -211,7 +211,9 @@ def check():
         page.wait_for_selector('#grid canvas[data-k="xdRipple"][data-ready="1"]')
         assert page.locator("#grid .card").count() == 1
         assert page.locator("#styleSel").count() == 0
-        assert page.locator(".logo").inner_text() == "video-cut"
+        assert page.locator(".logo").get_attribute("aria-label") == "video-cut"
+        assert page.locator(".logo b").inner_text() == "video."
+        assert page.locator(".logo .suffix").inner_text() == "CUT"
         assert "s=hrCurse" not in page.url
         assert page.evaluate("() => !J.STYLES && !J.STYLE_ORDER && !('style' in J.defaultProject())")
         assert page.locator(".nm").inner_text() == "水滴涟漪"

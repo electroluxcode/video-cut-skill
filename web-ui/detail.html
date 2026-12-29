@@ -4,76 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>video-cut</title>
-<style>
-  :root { color-scheme:dark; --ink:#f4d21f; --muted:#b8b8bd; --line:#303034; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:#0d0d0d; color:#f7f7f8; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
-  nav { border-bottom:1px solid var(--line); }
-  nav>div,main { max-width:1000px; margin:auto; padding:0 24px; }
-  nav>div,header,.actions,.transport,footer { display:flex; align-items:center; gap:12px; }
-  nav>div { height:54px; }
-  strong { color:var(--ink); font:700 15px Arial,sans-serif; letter-spacing:.08em; }
-  a { color:var(--muted); text-decoration:none; }
-  a:hover { color:var(--ink); text-decoration:underline; }
-  select,button { border:1px solid #414144; border-radius:24px; background:#202023; padding:8px 15px;
-                  color:inherit; cursor:pointer; font:inherit; font-size:13px; }
-  select { margin-left:auto; }
-  button:hover { border-color:var(--ink); }
-  #copy { color:#181819; font-weight:600; background:var(--ink); border-color:var(--ink); }
-  #library { display:inline-flex; align-items:center; min-height:32px; margin-top:12px; font-size:13px; }
-  header { margin:8px 0 16px; justify-content:space-between; flex-wrap:wrap; }
-  h1 { margin:2px 0 0; font-size:24px; line-height:1.35; }
-  small,output,code { font:13px Consolas,monospace; color:var(--muted); }
-  #group { color:var(--ink); }
-  figure { margin:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#171719; }
-  canvas { width:100%; aspect-ratio:16/9; display:block; max-height:58vh; object-fit:contain; cursor:pointer; }
-  .transport { padding:10px 16px; border-top:1px solid var(--line); }
-  #play { border:0; padding:0; width:32px; height:32px; border-radius:50%; color:#111; background:#f9f9f9; font:700 14px Arial; }
-  input { accent-color:var(--ink); flex:1; min-width:0; cursor:pointer; }
-  #description { margin:19px 0 4px; font-size:16px; }
-  #note { margin:0; color:var(--muted); font-size:13px; }
-  footer { border-top:1px solid var(--line); margin:19px 0 35px; padding-top:14px; color:var(--muted); flex-wrap:wrap; gap:6px 14px; }
-  code { overflow-wrap:anywhere; }
-  #source { text-decoration:underline; text-underline-offset:3px; }
-  #source:hover code { color:var(--ink); }
-  .actions { position:relative; }
-  #toast { position:absolute; z-index:1; top:calc(100% + 8px); right:0; opacity:0; pointer-events:none;
-           white-space:nowrap; background:#fff; color:#181819; border-radius:20px; padding:7px 14px;
-           font-size:13px; font-weight:600; box-shadow:0 4px 18px #0008; }
-  #toast.success::before { content:'✓'; margin-right:7px; color:#137347; font-weight:700; }
-  #toast.show { opacity:1; }
-  #settings { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:15px 0; border-bottom:1px solid var(--line); }
-  #fields { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:12px 24px; }
-  #fields label { display:flex; align-items:center; gap:9px; font-size:13px; }
-  #fields output { min-width:48px; text-align:right; color:var(--ink); }
-  #fields input[type=color] { padding:0; background:transparent; height:26px; border:none; cursor:pointer; }
-  #fields select { min-width:0; max-width:56%; padding:5px 12px; text-overflow:ellipsis; }
-  #fields label { min-width:0; }
-  #fields span { max-width:48%; overflow-wrap:anywhere; line-height:1.35; }
-  #fields input[type=checkbox] { flex:none; margin-left:auto; width:17px; height:17px; }
-  #fields input[type=number] { cursor:text; max-width:120px; margin-left:auto; padding:5px 8px;
-    border:1px solid #414144; border-radius:8px; color:inherit; background:#202023; }
-  #fields input[type=range] { width:0; }
-  #fields output { min-width:40px; overflow-wrap:anywhere; }
-  #fields input[type=color] { max-width:60px; margin-left:auto; }
-  #reset { padding:6px 14px; }
-  @media(max-width:620px) {
-    nav>div,main { padding:0 14px; }
-    #fields { flex-basis:100%; }
-    header { margin:6px 0 14px; gap:14px; }
-    h1 { font-size:21px; }
-    .actions { gap:8px; }
-    #toast { left:50%; right:auto; transform:translateX(-50%); }
-    .transport { padding:10px; gap:6px; }
-    output { font-size:11px; }
-    nav>div { gap:8px; }
-    select { max-width:104px; }
-  }
-</style>
+<link rel="stylesheet" href="ui/brand.css">
+<link rel="stylesheet" href="ui/detail.css">
 </head>
 <body>
 <nav><div>
-  <strong>video-cut</strong>
+  <a class="logo" href="index.html" aria-label="video-cut"><b>video<i>.</i></b><span class="suffix">CUT</span></a>
   <select id="lang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select>
 </div></nav>
 <main>
@@ -81,47 +17,54 @@
   <p id="error" role="alert" hidden></p>
   <article hidden>
     <header>
-      <div><small><span id="group"></span>　/　<span id="id"></span></small><h1></h1></div>
+      <div class="title"><h1></h1><span id="group"></span></div>
       <div class="actions">
         <button id="link"></button><button id="copy"></button>
         <div id="toast" role="status" aria-atomic="true"></div>
       </div>
     </header>
-    <figure>
-      <canvas width="1280" height="720"></canvas>
-      <div class="transport">
-        <button id="play"></button>
-        <input id="seek" type="range" min="0" step="1" value="0">
-        <output for="seek"></output>
+    <div class="editor">
+      <div class="stage">
+        <figure>
+          <canvas width="1280" height="720"></canvas>
+          <div class="transport">
+            <button id="play"></button>
+            <input id="seek" type="range" min="0" step="1" value="0">
+            <output for="seek"></output>
+            <div id="speed"></div>
+          </div>
+        </figure>
+        <p id="description"></p>
+        <p id="note"></p>
       </div>
-    </figure>
-    <section id="settings">
-      <div id="fields"></div>
-      <button id="reset" type="button"></button>
-    </section>
-    <p id="description"></p>
-    <p id="note"></p>
-    <footer><span id="sourceLabel"></span><a id="source"><code></code></a></footer>
+      <section id="settings" aria-labelledby="settingsTitle">
+        <div class="panel-head"><h2 id="settingsTitle"></h2><button id="reset" type="button"></button></div>
+        <div id="fields"></div>
+      </section>
+    </div>
+    <footer><code id="id"></code><span id="sourceLabel"></span><a id="source"><code></code></a></footer>
   </article>
 </main>
-<script src="locales.js"></script>
-<script src="names.js"></script>
+<script src="data/locales.js"></script>
+<script src="data/names.js"></script>
 <script src="technique_browser_engine.js"></script>
 <script src="video-cut.js"></script>
-<script src="catalog.js"></script>
-<script src="notes.js"></script>
+<script src="data/notes.js"></script>
 <script src="extensions.js"></script>
-<script src="sources.js"></script>
-<script src="controls.js"></script>
-<script src="parameters.js"></script>
-<script src="parameter-labels.js"></script>
-<script src="parameter-panel.js"></script>
-<script src="preview.js"></script>
+<script src="data/sources.js"></script>
+<script src="data/controls.js"></script>
+<script src="data/parameters.js"></script>
+<script src="ui/parameter-labels.js"></script>
+<script src="ui/parameter-panel.js"></script>
+<script src="ui/preview.js"></script>
 <script>
 const el = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
-const g = groupOf(params.get('g'));
-const it = g?.items.find(i => i.key === params.get('key'));
+// The player needs one entry. Leave the searchable catalog on the library page.
+const groupId = params.get('g'), techniqueKey = params.get('key');
+const g = Object.hasOwn(LABELS,groupId) ? {id:groupId} : null;
+const it = g && Object.hasOwn(LABELS[groupId],techniqueKey)
+  ? {key:techniqueKey, name:J.registry(groupId)[techniqueKey].name} : null;
 let plan = it && planFor(g.id, it.key);
 const seek = el('#seek'), play = el('#play'), canvas = el('canvas');
 const ctx = canvas.getContext('2d');
@@ -175,6 +118,7 @@ function localize() {
   el('#lang').setAttribute('aria-label', ui.language);
   el('#library').textContent = '← ' + ui.back;
   el('#library').href = 'index.html?' + new URLSearchParams({lang, ...g && {g:g.id}});
+  el('nav .logo').href = 'index.html?lang=' + lang;
   if (!plan) {
     el('#error').hidden = false;
     el('#error').textContent = it ? ui.error : ui.invalid;
@@ -189,7 +133,11 @@ function localize() {
   el('#description').textContent = description(g, it);
   for (const field of Object.values(fields)) field.localize();
   el('#reset').textContent = ui.controls.reset;
-  el('#settings').setAttribute('aria-label', ui.controls.settings);
+  el('#settingsTitle').textContent = ui.controls.settings;
+  for (const summary of document.querySelectorAll('#fields summary')) {
+    summary.textContent = summary.dataset.part
+      ? parameterLabel(g.id + '/' + it.key,summary.dataset.part,lang) : ui.controls[summary.dataset.label];
+  }
   updateNote();
   el('#copy').textContent = ui.copy;
   el('#link').textContent = ui.copyLink;

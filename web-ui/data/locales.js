@@ -132,7 +132,9 @@ const LOCALES = {
       "text-color": "文字主色",
       "rate": "预览倍速",
       "reset": "重置",
-      "settings": "参数",
+      "settings": "参数调整",
+      "more": "更多参数",
+      "advanced": "高级设置",
       "tuned": "自定义参数会写入提示词。预览倍速只影响播放。"
     }
   },
@@ -271,7 +273,9 @@ const LOCALES = {
       "text-color": "Text color",
       "rate": "Playback",
       "reset": "Reset",
-      "settings": "Settings",
+      "settings": "Adjustments",
+      "more": "More controls",
+      "advanced": "Advanced",
       "tuned": "Custom settings applied. Playback speed is preview-only."
     }
   },
@@ -408,7 +412,9 @@ const LOCALES = {
       "text-color": "文字色",
       "rate": "再生速度",
       "reset": "リセット",
-      "settings": "設定",
+      "settings": "パラメータ調整",
+      "more": "その他の項目",
+      "advanced": "詳細設定",
       "tuned": "カスタム設定を適用しました。再生速度はプレビュー専用です。"
     }
   }

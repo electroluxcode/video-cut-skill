@@ -1,13 +1,13 @@
 import hashlib
 import unittest
-from scripts.runtime_paths import BROWSER, ROOT
+from scripts.runtime_paths import DATA_DIR, ROOT
 from scripts.build_sources import index_sources
 from scripts.techniques import catalog, locales, names, search, sources, notes, description
 
 
 class CatalogTests(unittest.TestCase):
     def test_catalog_snapshot(self):
-        data = BROWSER.with_name("catalog.js").read_bytes().split(b"const DATA = ", 1)[1].splitlines()[0]
+        data = (DATA_DIR / "catalog.js").read_bytes().split(b"const DATA = ", 1)[1].splitlines()[0]
         self.assertEqual(hashlib.sha256(data).hexdigest(),
                          "5dc6ada23df65e1e6464f0573b4e5a15e510fdf480bc20088afbab8c13d3bd7b")
 

@@ -1,0 +1,19 @@
+/* Shared wordmark, matching video-analyzer-skill's video. ANALYZER. */
+nav .logo {
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  height:48px;
+  gap:2px;
+  color:#eff0f2;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  text-decoration:none;
+  user-select:none;
+}
+nav .logo b { font-size:22px; font-weight:800; letter-spacing:-.03em; }
+nav .logo i { font-style:normal; }
+nav .logo .suffix { margin-left:8px; font-size:9px; font-weight:700; letter-spacing:.2em; color:#8a8f99; opacity:.85; }
+nav .logo:hover { text-decoration:none; }
+nav .logo:hover b { color:#c2c5cc; }
+nav .logo:hover .suffix { opacity:1; }
+@media(max-width:360px) { nav .logo .suffix { display:none; } }

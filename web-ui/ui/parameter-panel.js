@@ -61,10 +61,62 @@ function controls() {
   }
 
   function build(query) {
+    const opened = new Set([...root.querySelectorAll('details[open]')].map(d => d.id));
     root.replaceChildren();
+    el('#speed').replaceChildren();
+    const sections = {};
+    function section(name) {
+      if (sections[name]) return sections[name];
+      let parent = root;
+      if (name === 'more' || name === 'advanced') {
+        parent = document.createElement('details');
+        parent.id = name;
+        parent.open = opened.has(name);
+        const summary = document.createElement('summary');
+        summary.dataset.label = name;
+        summary.textContent = ui.controls[name];
+        parent.append(summary);
+        root.append(parent);
+      }
+      const group = document.createElement('div');
+      group.className = 'section';
+      parent.append(group);
+      return sections[name] = group;
+    }
     for (const key of Object.keys(fields)) delete fields[key];
     const specs = panelSpecs(g.id,it.key,plan);
+    const native = Object.keys(specs).filter(k => k.startsWith('param-') && !k.includes('.'));
+    const visible = new Set(native.slice(0, native.length > 5 ? 4 : 5));
+    const parts = new Map();
+    function destination(key) {
+      if (key === 'rate') return el('#speed');
+      if (['seed','glitch','chroma','decoration','motion'].includes(key)) return section('advanced');
+      if (!key.startsWith('param-')) return section('basic');
+      if (visible.has(key)) return section('native');
+      const more = section('more');
+      // Repeated items (individual books, glyphs, etc.) keep their own controls together.
+      const match = key.match(/^param-(\w+\.\d+)\.\d+$/);
+      if (!match) return more;
+      const part = match[1];
+      if (!parts.has(part)) {
+        const details = document.createElement('details'), summary = document.createElement('summary');
+        details.id = 'item-' + part;
+        details.open = opened.has(details.id);
+        summary.dataset.part = part;
+        summary.textContent = parameterLabel(id,part,lang);
+        const body = document.createElement('div');
+        details.append(summary,body);
+        more.append(details);
+        parts.set(part,body);
+      }
+      return parts.get(part);
+    }
     for (const key of Object.keys(settings)) if (!specs[key]) delete settings[key];
+    // The first native field can itself be a repeated item.
+    if (visible.size) {
+      section('basic');
+      section('native');
+    }
     for (const [key,spec] of Object.entries(specs)) {
       const label = document.createElement('label'), title = document.createElement('span');
       const select = spec.type === 'select', check = spec.type === 'checkbox', color = spec.type === 'color';
@@ -79,8 +131,16 @@ function controls() {
       }
       label.append(title, input);
       if (input.type === 'range' || color) label.append(output);
-      root.append(label);
-      const display = () => { output.textContent = input.value + (spec.unit || ''); };
+      const container = destination(key);
+      container.append(label);
+      const display = () => {
+        output.textContent = input.value + (spec.unit || '');
+        if (input.type === 'range') {
+          const percent = 100 * (Number(input.value) - spec.min) / (spec.max - spec.min);
+          input.style.setProperty('--pct', percent + '%');
+        }
+        label.classList.toggle('edited', Object.hasOwn(settings,key));
+      };
       const read = () => check ? input.checked : controlValue(spec,color ? input.value.slice(1) : input.value);
       const set = v => {
         if (check) input.checked = v;
@@ -97,8 +157,14 @@ function controls() {
       fields[key] = {title, localize:localizeField};
       localizeField();
       const supplied = controlValue(spec,query ? query.get(key) : settings[key]);
+      if (supplied != null && !(key === 'rate' && Number(supplied) === 1)) {
+        settings[key] = supplied;
+        if (query) {
+          for (let panel = container.closest('details'); panel; panel = panel.parentElement.closest('details'))
+            panel.open = true;
+        }
+      }
       set(supplied ?? spec.value);
-      if (supplied != null && !(key === 'rate' && Number(supplied) === 1)) settings[key] = supplied;
       input.oninput = () => {
         const value = read();
         if (value == null) return;

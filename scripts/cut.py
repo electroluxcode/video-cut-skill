@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory, TemporaryFile
 
 from . import media
-from .runtime_paths import ENGINE, WORKSPACE
+from .runtime_paths import DATA_DIR, ENGINE, WORKSPACE
 
 TEXT = {".srt", ".vtt", ".txt", ".lrc", ".json"}
 STAMP = r"((?:\d+:)?\d{1,2}:\d{2}[.,]\d+)"
@@ -104,7 +104,7 @@ def render(path, args, report, cmd=None, *, technique=None, footage=None):
             page.add_script_tag(path=str(ENGINE.with_name("video-cut.js")))
             if technique:
                 page.add_script_tag(path=str(ENGINE.with_name("extensions.js")))
-                page.add_script_tag(path=str(ENGINE.with_name("parameters.js")))
+                page.add_script_tag(path=str(DATA_DIR / "parameters.js"))
                 page.add_script_tag(path=str(Path(__file__).with_name("selected.js")))
             if footage or report.get("demo") == "dotGrid":
                 opts.update(shots=report["shots"], demo=not footage)

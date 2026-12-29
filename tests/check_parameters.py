@@ -25,7 +25,8 @@ def check():
           cv.width = 240; cv.height = 135;
           const ctx = cv.getContext('2d', {willReadFrequently:true});
           const rows = [];
-          for (const group of DATA.groups) for (const item of group.items) {
+          for (const [gid,entries] of Object.entries(LABELS)) for (const key of Object.keys(entries)) {
+            const group = {id:gid}, item = {key,name:J.registry(gid)[key].name};
             const g = group.id, k = item.key, id = g + '/' + k;
             let p = planFor(g,k);
             let specs = panelSpecs(g,k,p);

@@ -22,6 +22,28 @@ def check():
         page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
             value:{writeText:async text=>window.copied=text}
         })""")
+        page.goto(URL + "?g=layout&key=bookSpine&lang=zh")
+        assert page.locator("nav .logo b").inner_text() == "video."
+        assert page.locator("nav .suffix").inner_text() == "CUT"
+        assert page.evaluate("typeof DATA === 'undefined'")
+        assert page.locator("#fields label:visible").count() <= 9
+        assert page.locator("#speed #rate").is_visible()
+        assert not page.locator("#advanced").evaluate("d=>d.open")
+        assert not page.locator("#more").evaluate("d=>d.open")
+        assert page.locator("#settings").bounding_box()["y"] > page.locator("canvas").bounding_box()["y"]
+        page.set_viewport_size({"width":1280,"height":820})
+        assert page.locator("#settings").bounding_box()["x"] > page.locator("canvas").bounding_box()["x"]
+        page.locator("#more > summary").click()
+        page.locator("#more details summary").first.click()
+        book = page.locator('[id="param-books.0.0"]')
+        book.fill("0.75")
+        page.select_option("#lang", "ja")
+        assert page.locator("#more > summary").inner_text() == "その他の項目"
+        page.locator("#copy").click()
+        assert "--param books.0.0=0.75" in page.evaluate("window.copied")
+        page.reload()
+        assert book.is_visible() and book.input_value() == "0.75"
+        page.set_viewport_size({"width":375,"height":760})
         for g,key,time,values in [
             ("cam", "push", 1850, {"motion-gain": 4.5}),
             ("cam", "orbitDrift", 1470, {"param-dir": "-1", "param-sp": 1.53, "param-a0": 2.3, "motion": 0.41}),
@@ -44,6 +66,8 @@ def check():
             original = before = screenshot()
             for name, value in values.items():
                 control = page.locator('[id="' + name + '"]')
+                if not control.is_visible():
+                    control.locator('xpath=ancestor::details').locator('summary').click()
                 if type(value) is bool:
                     control.set_checked(value)
                 elif isinstance(value,str) and name != "text-color":
@@ -100,6 +124,7 @@ def check():
             assert token in prompt
         page.goto(URL + "?g=cam&key=orbitDrift&param-dir=oops&param-sp=foo&param-a0=99&param-evil=1")
         assert page.evaluate("Object.keys(settings).length") == 0
+        page.locator("#advanced summary").click()
         page.locator("#seed").fill("0")
         page.locator("#seed").blur()
         page.select_option("#param-dir", "-1")

@@ -7,10 +7,10 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.runtime_paths import ENGINE
+from scripts.runtime_paths import DATA_DIR, ENGINE
 from scripts.techniques import catalog, extensions
 
-OUTPUT = ENGINE.with_name("sources.js")
+OUTPUT = DATA_DIR / "sources.js"
 TABLES = dict(LAYOUTS="layout", ENTER="enter", EXIT="exit", HOLD="hold", DECOR="decor",
               TREAT="treat", BG="bg", CAMERA="cam", DEFS="enter")
 FACTORIES = dict(regL="layout", LAY="layout", EN="enter", HO="hold", EX="exit", D="decor",

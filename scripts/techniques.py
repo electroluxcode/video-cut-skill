@@ -3,7 +3,7 @@ from functools import cache
 import json
 import re
 
-from .runtime_paths import BROWSER
+from .runtime_paths import DATA_DIR, BROWSER
 
 
 def _data(path, variable):
@@ -13,7 +13,7 @@ def _data(path, variable):
 
 @cache
 def locales():
-    return _data(BROWSER.with_name("locales.js"), "LOCALES")
+    return _data(DATA_DIR / "locales.js", "LOCALES")
 
 
 @cache
@@ -23,7 +23,7 @@ def extensions():
 
 @cache
 def names():
-    labels = _data(BROWSER.with_name("names.js"), "LABELS")
+    labels = _data(DATA_DIR / "names.js", "LABELS")
     for technique, meta in extensions().items():
         group, key = technique.split("/")
         labels[group][key] = meta["names"][:2]
@@ -32,7 +32,7 @@ def names():
 
 @cache
 def notes():
-    data = _data(BROWSER.with_name("notes.js"), "NOTES")
+    data = _data(DATA_DIR / "notes.js", "NOTES")
     for technique, meta in extensions().items():
         group, key = technique.split("/")
         data[group][key] = meta["notes"]
@@ -41,7 +41,7 @@ def notes():
 
 @cache
 def sources():
-    return _data(BROWSER.with_name("sources.js"), "SOURCE_REFS")
+    return _data(DATA_DIR / "sources.js", "SOURCE_REFS")
 
 
 def description(gid, item, lang):
@@ -58,12 +58,12 @@ def description(gid, item, lang):
 
 @cache
 def controls():
-    return _data(BROWSER.with_name("controls.js"), "CONTROLS")
+    return _data(DATA_DIR / "controls.js", "CONTROLS")
 
 
 @cache
 def parameters():
-    return _data(BROWSER.with_name("parameters.js"), "PARAMETERS")
+    return _data(DATA_DIR / "parameters.js", "PARAMETERS")
 
 
 def choice_token(value, index):
@@ -122,7 +122,7 @@ def read_options(args):
 
 
 def catalog():
-    groups = _data(BROWSER.with_name("catalog.js"), "DATA")["groups"]
+    groups = _data(DATA_DIR / "catalog.js", "DATA")["groups"]
     by_id = {g["id"]: g["items"] for g in groups}
     for technique, meta in extensions().items():
         group, key = technique.split("/")

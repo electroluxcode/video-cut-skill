@@ -34,8 +34,8 @@ const EXTENSIONS = {
     const {names, tags, notes} = EXTENSIONS[id];
     if (J.registry(group)[key]) throw Error('Duplicate technique: ' + id);
     J.register(group, key, {name: names[2], tags, extra: true, ...definition}, 'video-cut');
-    if (typeof DATA === 'undefined') return; // Headless export needs only the renderer.
-    DATA.groups.find(g => g.id === group).items.push({
+    if (typeof LABELS === 'undefined') return; // Headless export needs only the renderer.
+    if (typeof DATA !== 'undefined') DATA.groups.find(g => g.id === group).items.push({
       key, name: names[2], zh: names[0], tags, badges: [], src: null, ae: null, desc: ''
     });
     LABELS[group][key] = names.slice(0, 2);
