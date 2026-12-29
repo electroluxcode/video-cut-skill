@@ -48,7 +48,7 @@ python run.py cut examples/signal/project.json --size 540 --gif -o workspace/sig
 
 ## 手法与验证
 
-双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。该页和配套引擎原样保留，卡片里的源码路径指向上游 JIZURA。见[来源和许可](web-ui/NOTICE.md)。
+双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。所有卡片以 `video-cut` 为样字，使用深色点阵底。背景类手法叠加在点阵上。卡片里的源码路径指向上游 JIZURA。见[来源和许可](web-ui/NOTICE.md)。
 
 ```powershell
 python run.py techniques riseMask --group enter --json
@@ -57,4 +57,4 @@ python -m unittest discover -s tests -v
 python tests/check_browser.py
 ```
 
-`python scripts/build_examples.py` 可从随附素材离线重跑两套示例并替换其 MP4、GIF 和时间线。浏览器预览可能联网加载字体，命令行渲染使用本机字体。
+`python scripts/build_examples.py` 可从随附素材离线重跑两套示例并替换其 MP4、GIF 和时间线。网页预览和导出共用本机 Arial 700，缺字时回退到微软雅黑、Noto Sans 或系统无衬线字体。压缩、描边等手法仍会改变文字外观。

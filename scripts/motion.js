@@ -15,22 +15,10 @@
   const ctx = canvas.getContext('2d');
   Math.random = J.rng(project.seed);
   const renderer = new J.Renderer();
-  // Keep the original dark caution palette and dot spacing through cuts and subtitle gaps.
-  const palette = J.STYLES.caution.schemes[2];
-  const grid = {seed: 784117227, sp: 0.0462267, k: 0.2662854, plus: true};
+  const {palette, grid} = VideoCut;
   const cuts = [];
   function record(plan, offset, end) {
-    if (!overlay) {
-      plan.style.schemes = [palette];
-      plan.keyBg = null;
-      plan.fx.texture = 0;
-      for (const cut of plan.cuts) {
-        cut.scheme = 0;
-        cut.bg = 'dotGrid';
-        cut.bgP = grid;
-        if (cut.layout === 'center') cut.params.accent = false;
-      }
-    }
+    VideoCut.apply(plan, {overlay});
     for (const cut of plan.cuts) {
       if (cut.start + offset >= end) continue;
       const {text, layout, enter, hold, exit, trans, cam, bg, treat} = cut;

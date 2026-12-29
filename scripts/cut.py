@@ -77,6 +77,7 @@ def render(path, args, report, cmd):
             browser = pw.chromium.launch()
             page = browser.new_page(offline=True)
             page.add_script_tag(path=str(ENGINE))
+            page.add_script_tag(path=str(ENGINE.with_name("video-cut.js")))
             result = page.evaluate(Path(__file__).with_name("motion.js").read_text("utf-8"), opts)
             report.update(result)
             frames = max(1, math.ceil(report["duration"] * media.FPS - 1e-7))
