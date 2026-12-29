@@ -2,9 +2,7 @@
 
 本地自动剪辑、字幕与文字动效。打开手法库，从 **1,720 项手法**里挑选文字、运镜、特效或转场，调整参数后把提示词交给 `$video-cut-skill`。
 
-![video-cut 文字动效预览](examples/signal/preview.webp)
-
-[打开手法库](web-ui/index.html) · [Skill 使用指南](SKILL.md) · [参数与扩展](PARAMETERS.md) · [示例工程](examples/signal/project.json)
+[快速开始](#快速开始) · [界面预览](#界面预览) · [Skill 使用指南](SKILL.md) · [参数与扩展](PARAMETERS.md)
 
 ## 快速开始
 
@@ -19,6 +17,18 @@ python run.py cut examples/signal/project.json -o workspace/signal
 ```
 
 输出目录包含 `edit.mp4` 和 `timeline.json`。加 `--webp` 可导出小体积动态预览，也可用 `--gif` 导出 GIF。
+
+## 界面预览
+
+[打开手法库](web-ui/index.html) · [文字动效预览](examples/signal/preview.webp) · [示例工程](examples/signal/project.json)
+
+### 手法库
+
+![文字布局手法库，展示分类、标签筛选和中央、飞散、圆环等 12 种排版预览。](docs/images/library-preview.webp)
+
+### 转场与参数调整
+
+![「竖条落下」转场从雪山切到灯塔，右侧将时长设为 0.6 秒、条带数设为 5，并开启反向排列，右上角可复制提示词。](docs/images/transition-preview.webp)
 
 ## 提示词示例 · Few-shot
 
