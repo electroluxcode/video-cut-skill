@@ -33,13 +33,23 @@
   .side-btn .n { font-size:11px; opacity:.55; font-family:Consolas,monospace; }
   .content { flex:1; min-width:0; }
   .row-moods { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:18px 0 12px; }
-  #groups[hidden] { display:none; }
-  #groups:not([hidden]) + .row-moods { padding-top:0; }
+  #primaryRow { flex-wrap:nowrap; align-items:flex-start; }
+  #primaryRow[hidden] { display:none; }
+  #primaryRow:not([hidden]) + .row-moods { padding-top:0; }
+  #groups { display:flex; flex-wrap:wrap; gap:inherit; }
   .pill { padding:7px 14px; font-size:12.5px; border-radius:999px; font-weight:500; cursor:pointer; user-select:none;
           background:var(--card); border:1px solid var(--line); color:var(--dim); transition:all .15s; }
   .pill:hover { color:var(--fg); background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.22); }
   .pill.on { background:#fff; color:#000; border-color:#fff; }
-  .sep { width:1px; height:22px; background:var(--line); margin:0 6px; }
+  .animation-toggle { position:relative; display:flex; flex:none; align-items:center; gap:inherit; }
+  .animation-toggle::before { content:""; width:1px; height:22px; background:var(--line); margin:0 6px; }
+  #animBtn { display:grid; place-items:center; padding-inline:7px; }
+  #animBtn svg { width:16px; height:16px; fill:currentColor; }
+  #animBtn.on .play, #animBtn:not(.on) .pause { display:none; }
+  #animTip { display:none; position:absolute; top:calc(100% + 6px); right:0; z-index:5; pointer-events:none;
+             padding:5px 9px; border-radius:6px; border:1px solid var(--line); background:#252525;
+             color:var(--fg); font-size:12px; white-space:nowrap; box-shadow:0 3px 12px #0006; }
+  #animBtn:hover + #animTip, #animBtn:focus-visible + #animTip { display:block; }
   #lang { appearance:none; -webkit-appearance:none; background-color:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18);
            color:var(--fg); padding:7px 30px 7px 14px; border-radius:999px; outline:none; font-size:12.5px; cursor:pointer;
            background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='rgba(255,255,255,.6)' stroke-width='1.5' fill='none'/></svg>");
@@ -53,6 +63,7 @@
     #lang { max-width:100px; padding-left:9px; }
     .row-moods { gap:6px; }
     .pill { padding:6px 10px; }
+    #animBtn { padding-inline:6px; }
   }
   @media (max-width: 900px) {
     .shell { display:block; padding:0 14px; }
@@ -131,11 +142,20 @@
 <div class="shell">
   <aside id="side"></aside>
   <div class="content">
-    <div id="groups" class="row-moods" role="group"></div>
+    <div id="primaryRow" class="row-moods">
+      <div id="groups" role="group"></div>
+      <span class="animation-toggle">
+        <button type="button" class="pill" id="animBtn" aria-labelledby="animTip">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play" d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20Z"/>
+            <g class="pause"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></g>
+          </svg>
+        </button>
+        <span id="animTip" role="tooltip"></span>
+      </span>
+    </div>
     <div class="row-moods">
       <span id="moods" style="display:contents"></span>
-      <span class="sep"></span>
-      <button class="pill mood on" id="animBtn"></button>
       <span id="count"></span>
     </div>
     <main><div class="grid" id="grid"></div></main>
@@ -158,6 +178,13 @@
 const language = document.getElementById('lang');
 const search = document.getElementById('q');
 const animBtn = document.getElementById('animBtn');
+const animTip = document.getElementById('animTip');
+function positionAnimTip() {
+  animTip.style.right = '';
+  if (animTip.getBoundingClientRect().left < 8) animTip.style.right = 'auto';
+}
+animBtn.addEventListener('mouseenter', positionAnimTip);
+animBtn.addEventListener('focus', positionAnimTip);
 function format(key, n, pages) {
   const text = (n === 1 && ui[key + 'One']) || ui[key];
   return text.replace('{n}', n).replace('{pages}', pages);
@@ -172,6 +199,7 @@ function localize() {
   search.setAttribute('aria-label', ui.search);
   document.getElementById('noengine').textContent = ui.error;
   groups.setAttribute('aria-label', ui.techniqueLabel);
+  animTip.textContent = ui.animationToggle;
   renderTabs(); render();
 }
 
@@ -279,7 +307,8 @@ function markActive(button, active) {
 function updateFilters() {
   const text = textGroups.includes(cur);
   if (text) lastText = cur;
-  groups.hidden = !text;
+  document.getElementById('primaryRow').hidden = !text;
+  (text ? groups : moods).after(animBtn.parentElement);
   for (const b of sidebar.children) markActive(b, b.dataset.section === (text ? 'text' : cur));
   for (const b of groups.children) markActive(b, b.dataset.group === cur);
 }
@@ -329,7 +358,6 @@ function render() {
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   page = Math.min(page, pages);
   document.getElementById('count').textContent = format('count', list.length);
-  animBtn.textContent = ui.motion + ' ' + (anim ? ui.on : ui.off);
   markActive(animBtn, anim);
   writeURL();
   ensureObs();

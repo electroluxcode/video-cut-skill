@@ -39,6 +39,23 @@ def check_filters(page):
           return [...(def.tags || [])].sort().join() === [...it.tags].sort().join();
         }))""")
     check_tag_sizes(page)
+    switch = page.locator("#animBtn")
+    tip = page.get_by_role("tooltip")
+    assert switch.bounding_box()["y"] == primary.first.bounding_box()["y"]
+    assert not switch.inner_text() and switch.locator("svg .play").is_visible()
+    assert page.get_by_role("button", name="动画开关按钮", pressed=False).count() == 1
+    assert not tip.is_visible()
+    switch.hover()
+    assert tip.is_visible() and tip.inner_text() == "动画开关按钮"
+    page.mouse.move(0, 0)
+    assert not tip.is_visible()
+    primary.last.focus()
+    page.keyboard.press("Tab")
+    assert tip.is_visible()
+    page.keyboard.press("Space")
+    assert switch.locator("svg .pause").is_visible() and "a=0" not in page.url
+    page.keyboard.press("Space")
+    assert "a=0" in page.url
     assert page.locator(".pbtn.cur").inner_text() == "2"
     page.locator('[data-group="layout"]').click()
     assert "g=layout" in page.url and "page=" not in page.url
@@ -52,6 +69,7 @@ def check_filters(page):
         side.locator(f'[data-section="{group}"]').click()
         assert primary.count() == 0 and f"g={group}" in page.url
         assert moods.locator("button").count() == 6
+        assert switch.bounding_box()["y"] == moods.locator("button").first.bounding_box()["y"]
         page.wait_for_selector(f'canvas[data-g="{group}"][data-ready="1"]')
         assert page.evaluate("""() => {
           const cv = document.querySelector('#grid canvas');
@@ -75,19 +93,25 @@ def check_filters(page):
     page.reload()
     assert "Transition" in side.locator(".on").inner_text()
     assert primary.count() == 0
-    switch = page.locator("#animBtn")
-    assert switch.inner_text() == "Animation Off"
+    assert page.get_by_role("button", name="Toggle animation", pressed=False).count() == 1
     switch.click()
-    assert switch.inner_text() == "Animation On"
+    assert switch.get_attribute("aria-pressed") == "true"
     assert "a=0" not in page.url
     switch.click()
     page.set_viewport_size({"width": 390, "height": 760})
-    side.locator('[data-section="text"]').click()
-    for lang in ("en", "ja", "zh"):
-        page.select_option("#lang", lang)
-        assert page.evaluate("document.body.scrollWidth <= innerWidth")
-        assert primary.count() == 7
-        check_tag_sizes(page)
+    for section in ("trans", "text"):
+        side.locator(f'[data-section="{section}"]').click()
+        for lang, label in (("en", "Toggle animation"), ("ja", "アニメーション切り替え"), ("zh", "动画开关按钮")):
+            page.select_option("#lang", lang)
+            switch.hover()
+            assert tip.inner_text() == label
+            rect = tip.bounding_box()
+            assert 0 <= rect["x"] <= 390 - rect["width"], rect
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            if section == "text":
+                assert primary.count() == 7
+                assert switch.bounding_box()["y"] == primary.first.bounding_box()["y"]
+                check_tag_sizes(page)
     page.set_viewport_size({"width": 1280, "height": 760})
 
 
