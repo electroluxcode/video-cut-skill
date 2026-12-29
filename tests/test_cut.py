@@ -56,13 +56,14 @@ class ExportTests(unittest.TestCase):
                       "-af", "volume=0:enable='between(t,1,3)'", str(self.work / "input.mp4")])
         (self.work / "测试.srt").write_text(
             "1\n00:00:03,100 --> 00:00:03,900\n#video-cut / A|B!", encoding="utf-8")
-        report = self.cut("input.mp4", "--titles", "测试.srt", "--gif")
+        report = self.cut("input.mp4", "--titles", "测试.srt", "--gif", "--webp")
         self.assertEqual(len(report["shots"]), 2)
         self.assertEqual(report["cuts"][0]["text"], "#video-cut / A|B!")
         self.assertAlmostEqual(report["duration"], 2.24, delta=0.08)
         self.assertAlmostEqual(report["cuts"][0]["start"], 1.34, delta=0.07)
         self.assertTrue(probe(self.out / "edit.mp4")["audio"])
         self.assertTrue((self.out / "preview.gif").read_bytes().startswith(b"GIF89a"))
+        self.assertEqual((self.out / "preview.webp").read_bytes()[8:12], b"WEBP")
         self.assertNotEqual(self.frame(0.4), self.frame(1.8))
 
     def frame(self, time):

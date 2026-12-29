@@ -22,6 +22,7 @@ def main():
     edit.add_argument("--technique", metavar="GROUP/KEY", help="按手法浏览器中的编号剪辑，如 decor/barcode")
     edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
     edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
+    edit.add_argument("--webp", action="store_true", help="同时导出动态 WebP 预览")
     edit.add_argument("--gif", action="store_true", help="同时导出 GIF")
 
     search = commands.add_parser("techniques", help="按名称、key 或源码位置检索手法")

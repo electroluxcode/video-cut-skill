@@ -148,6 +148,12 @@ def encoder(sources, shots, size, motion, target):
     return cmd
 
 
+def webp(source: Path, target: Path):
+    filters = "fps=10,scale='min(600,iw)':-2:flags=lanczos"
+    run(FFMPEG + ["-i", str(source), "-vf", filters, "-c:v", "libwebp_anim",
+                  "-quality", "85", "-loop", "0", "-compression_level", "5", str(target)])
+
+
 def gif(source: Path, target: Path):
     filters = ("fps=10,scale='min(600,iw)':-2:flags=lanczos,split[a][b];"
                "[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=bayer:bayer_scale=4")

@@ -6,17 +6,34 @@ from scripts.media import probe, run
 from scripts.runtime_paths import ROOT
 
 
+def animation(path):
+    # The WebP container has a duration for each animation frame.
+    data = path.read_bytes()
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    pos, duration, frames = 12, 0, 0
+    while pos + 8 <= len(data):
+        size = int.from_bytes(data[pos+4:pos+8], "little")
+        if data[pos:pos+4] == b"VP8X":
+            width = 1 + int.from_bytes(data[pos+12:pos+15], "little")
+            height = 1 + int.from_bytes(data[pos+15:pos+18], "little")
+        if data[pos:pos+4] == b"ANMF":
+            duration += int.from_bytes(data[pos+20:pos+23], "little")
+            frames += 1
+        pos += 8 + size + size % 2
+    return width, height, frames, duration / 1000
+
+
 class ExampleTests(unittest.TestCase):
     def test_extension_previews(self):
         for name, seconds in [("cam-kenBurns", 2.4), ("fx-tiltShift", 1.55),
                               ("trans-crossDissolve", 2.5), ("trans-dipToBlack", 2.5),
                               ("trans-dipToWhite", 2.5)]:
             with self.subTest(name=name):
-                path = ROOT / "examples/extensions" / (name + ".gif")
-                info = probe(path)
-                self.assertEqual((info["width"], info["height"]), (320, 180))
-                self.assertAlmostEqual(info["duration"], seconds, delta=0.11)
-                self.assertFalse(info["audio"])
+                path = ROOT / "examples/extensions" / (name + ".webp")
+                width, height, count, duration = animation(path)
+                self.assertEqual((width, height), (320, 180))
+                self.assertGreater(count, 2)
+                self.assertAlmostEqual(duration, seconds, delta=0.11)
 
     def test_three_landscape_shots(self):
         folder = ROOT / "examples/landscape"
@@ -31,7 +48,7 @@ class ExampleTests(unittest.TestCase):
         folder = ROOT / "examples/signal"
         report = json.loads((folder / "timeline.json").read_bytes())
         self.assertEqual([cut["bg"] for cut in report["cuts"]], ["dotGrid"] * 3)
-        for name in ("edit.mp4", "preview.gif"):
+        for name in ("edit.mp4", "preview.webp"):
             pixels = subprocess.check_output([
                 "ffmpeg", "-v", "error", "-i", str(folder / name),
                 "-vf", "scale=96:54:flags=area", "-pix_fmt", "gray", "-f", "rawvideo", "-",
@@ -45,7 +62,7 @@ class ExampleTests(unittest.TestCase):
 
     def test_title_height_and_stroke_coverage(self):
         # Sample at 1, 3 and 5 seconds. Crop out the barcode and small captions.
-        for file in ("edit.mp4", "preview.gif"):
+        for file in ("edit.mp4", "preview.webp"):
             heights, ink = [], []
             path = ROOT / "examples/signal" / file
             pixels = subprocess.check_output([
@@ -70,10 +87,10 @@ class ExampleTests(unittest.TestCase):
                 self.assertNotIn("style", report)
                 self.assertEqual(report["duration"], seconds)
                 self.assertEqual([c["text"] for c in report.get("cuts", [])], ["video-cut"] * titles)
-                for file, fps in [("edit.mp4", 24), ("preview.gif", 10)]:
-                    path = folder / file
-                    stream = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "v:0",
-                                             "-count_frames", "-show_streams", "-of", "json",
-                                             str(path)]).stdout)["streams"][0]
-                    self.assertEqual(int(stream["nb_read_frames"]), seconds * fps)
-                    self.assertAlmostEqual(float(stream["duration"]), seconds, places=2)
+                stream = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                         "-count_frames", "-show_streams", "-of", "json",
+                                         str(folder / "edit.mp4")]).stdout)["streams"][0]
+                self.assertEqual(int(stream["nb_read_frames"]), seconds * 24)
+                self.assertAlmostEqual(float(stream["duration"]), seconds, places=2)
+                width, _, frames, duration = animation(folder / "preview.webp")
+                self.assertEqual((width, frames, duration), (600, seconds * 10, seconds))

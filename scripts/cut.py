@@ -144,7 +144,11 @@ def edit(args):
     label = args.inputs[0].stem if args.inputs else args.technique.replace("/", "-")
     out = (args.output_dir or WORKSPACE / label).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    outputs = ["edit.mp4", "timeline.json"] + (["preview.gif"] if args.gif else [])
+    outputs = ["edit.mp4", "timeline.json"]
+    if args.gif:
+        outputs.append("preview.gif")
+    if args.webp:
+        outputs.append("preview.webp")
     for name in outputs:
         if (out / name).exists():
             raise ValueError(f"已保留 {out / name}，请另选 --output-dir")
@@ -188,6 +192,8 @@ def edit(args):
         report["duration"] = actual["duration"]
         if args.gif:
             media.gif(movie, tmp / "preview.gif")
+        if args.webp:
+            media.webp(movie, tmp / "preview.webp")
         (tmp / "timeline.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf8")
         for name in outputs:
             (tmp / name).rename(out / name)
