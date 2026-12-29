@@ -112,14 +112,47 @@ def check():
             page.locator(".card").click()
             prompt = page.evaluate("window.copied")
             assert title in prompt and "--technique layout/xdRipple" in prompt
-            assert page.evaluate("""() => DATA.groups.every(g => g.items.every(it => {
-              const text = promptText(g, it);
-              return text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
-                && text.includes('--technique ' + g.id + '/' + it.key)
+            preview = browser.new_page(offline=True)
+            preview.goto(prompt.split()[-1])
+            assert preview.locator("#q").input_value() == "xdRipple"
+            assert preview.locator(".nm").all_text_contents() == [title]
+            assert preview.locator("#lang").input_value() == lang
+            preview.close()
+            assert page.evaluate(r"""() => DATA.groups.every(g => g.items.every(it => {
+              const lines = promptText(g, it).split('\n');
+              const last = lines.pop();
+              const link = new URL(last.split(' ').at(-1));
+              const params = link.searchParams;
+              const text = lines.join('\n');
+              return last === ui.preview + ' ' + link.href
+                && link.origin === location.origin && link.pathname === location.pathname && !link.hash
+                && [...params].length === 3 && params.get('g') === g.id
+                && params.get('key') === it.key && params.get('lang') === lang
+                && text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
+                && lines.at(-1) === '--technique ' + g.id + '/' + it.key
                 && (textGroups.includes(g.id) || !text.includes('video-cut', text.indexOf('-skill') + 6))
                 && !text.includes('JIZURA') && !text.includes(it.src) && (!it.ae || !text.includes(it.ae))
                 && !text.includes('undefined') && !text.includes('{');
             }))"""), lang
+        # A short key may also occur in many other cards' names or descriptions.
+        preview = browser.new_page(offline=True)
+        preview.goto(page.evaluate("""() => {
+            const g = groupOf('fx');
+            const it = g.items.find(a => g.items.some(b => a !== b && b.key.includes(a.key)));
+            return promptText(g, it).split(' ').at(-1);
+        }"""))
+        key = preview.locator("#q").input_value()
+        assert key and preview.locator("#grid .card").count() == 1
+        assert preview.locator("#grid canvas").get_attribute("data-k") == key
+        preview.select_option("#lang", "ja")
+        preview.reload()
+        assert preview.locator("#grid .card").count() == 1
+        preview.locator('[data-section="cam"]').click()
+        assert preview.locator("#q").input_value() == "" and "key=" not in preview.url
+        preview.locator('[data-section="fx"]').click()
+        preview.locator("#q").fill(key)
+        assert preview.locator("#grid .card").count() > 1 and "q=" in preview.url
+        preview.close()
         page.locator("#q").fill("barcode")
         page.locator('[data-group="decor"]').click()
         page.locator('[data-t="calm"]').click()

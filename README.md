@@ -48,7 +48,9 @@ python run.py cut examples/signal/project.json --size 540 --gif -o workspace/sig
 
 ## 从卡片直接剪辑
 
-点击手法卡片，把复制的指令连同素材发给 `$video-cut-skill`。每条指令含唯一的 `--technique 分组/编号`，可直接用于命令行。以下命令分别生成条码装饰示例、给风景片加标题和在真实镜头间做圆形转场。
+点击手法卡片，把复制的指令连同素材发给 `$video-cut-skill`。每条指令都单独列出 `--technique 分组/编号`，可直接用于命令行。末行链接会以当前语言打开对应卡片。本地链接指向当前安装目录，移动目录后请重新复制。
+
+以下命令分别生成条码装饰示例、给风景片加标题和在真实镜头间做圆形转场。
 
 ```powershell
 python run.py cut --technique decor/barcode -o workspace/barcode

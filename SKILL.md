@@ -25,7 +25,7 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 
 ## 执行卡片复制的指令
 
-收到带 `--technique 分组/编号` 的提示词时，直接运行 `python run.py cut`，原样传入该参数。按上下文选取输入和用户指定的文案，保留完整编号，不能只按名称猜测。不要把整段自然语言作为命令执行。
+收到带 `--technique 分组/编号` 的提示词时，直接运行 `python run.py cut`，原样传入该参数。按上下文选取输入和用户指定的文案，保留完整编号，不能只按名称猜测。末行的效果预览链接仅供核对，不作为输入素材。即使链接无法打开，也按手法编号执行。不要把整段自然语言作为命令执行。
 
 - 有视频时，把视频路径作为输入。已有字幕或标题工程用 `--titles` 传入。用户只提供了文案时，将它写入 UTF-8 文本文件后使用。
 - 只有文字或字幕时，将文件作为输入。没有素材时直接运行 `python run.py cut --technique decor/barcode`，把示例编号换成用户选择的编号。文字类默认样字为 `video-cut`。
