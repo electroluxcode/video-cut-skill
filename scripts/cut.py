@@ -48,12 +48,19 @@ def subtitles(text, shots):
     return cues
 
 
-def stream_frames(cmd, page, frames):
+def stream_frames(cmd, page, frames, decoder=None, frame_bytes=0):
     with TemporaryFile() as log, subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=log) as proc:
         try:
             with proc.stdin:
                 for i in range(frames):
-                    proc.stdin.write(base64.b64decode(page.evaluate("i => renderFrame(i)", i)))
+                    if decoder:
+                        frame = decoder.stdout.read(frame_bytes)
+                        if len(frame) != frame_bytes:
+                            raise ValueError(f"原画面在第 {i} 帧提前结束")
+                        data = page.evaluate("args => renderFrame(...args)", [i, base64.b64encode(frame).decode()])
+                    else:
+                        data = page.evaluate("i => renderFrame(i)", i)
+                    proc.stdin.write(base64.b64decode(data))
         except BrokenPipeError:
             pass
         if proc.wait():
@@ -61,15 +68,32 @@ def stream_frames(cmd, page, frames):
             raise ValueError(log.read().decode("utf8", errors="replace")[-1500:])
 
 
-def render(path, args, report, cmd):
+def process_shots(page, base, target, report):
+    """Pass one RGBA frame at a time through the selected full-frame technique."""
+    decode = media.FFMPEG + ["-i", str(base), "-an", "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"]
+    encode = media.FFMPEG + ["-f", "image2pipe", "-framerate", str(media.FPS), "-c:v", "png",
+                             "-i", "pipe:0", "-i", str(base), "-map", "0:v", "-map", "1:a?",
+                             "-c:a", "copy", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                             "-movflags", "+faststart", str(target)]
+    with subprocess.Popen(decode, stdout=subprocess.PIPE) as decoder:
+        try:
+            stream_frames(encode, page, sum(s["frames"] for s in report["shots"]), decoder,
+                          report["width"] * report["height"] * 4)
+        finally:
+            decoder.stdout.close()
+        if decoder.wait():
+            raise ValueError("无法解码已剪辑的画面")
+
+
+def render(path, args, report, cmd=None, *, technique=None, footage=None):
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError as exc:
-        raise ValueError("文字动效需要安装 Playwright 和 Chromium，请参考 README.md") from exc
-    suffix = path.suffix.lower()
-    text = path.read_text(encoding="utf-8-sig").strip()
+        raise ValueError("文字动效和指定手法需要安装 Playwright 和 Chromium，请参考 README.md") from exc
+    suffix = path.suffix.lower() if path else ""
+    text = path.read_text(encoding="utf-8-sig").strip() if path else "video-cut"
     opts = {k: report[k] for k in ("width", "height", "fps", "aspect", "duration")}
-    opts.update(text=text, suffix=suffix, seed=args.seed, overlay=bool(report["shots"]))
+    opts.update(text=text, suffix=suffix, seed=args.seed, overlay=bool(report["shots"]), technique=technique)
     if suffix in {".srt", ".vtt"}:
         opts["cues"] = subtitles(text, report["shots"] if len(report["sources"]) == 1 else [])
     try:
@@ -78,6 +102,15 @@ def render(path, args, report, cmd):
             page = browser.new_page(offline=True)
             page.add_script_tag(path=str(ENGINE))
             page.add_script_tag(path=str(ENGINE.with_name("video-cut.js")))
+            if technique:
+                page.add_script_tag(path=str(Path(__file__).with_name("selected.js")))
+            if footage:
+                opts["shots"] = report["shots"]
+                report["effects"] = page.evaluate("opts => footageRenderer(opts)", opts)
+                base, target = footage
+                process_shots(page, base, target, report)
+                browser.close()
+                return
             result = page.evaluate(Path(__file__).with_name("motion.js").read_text("utf-8"), opts)
             report.update(result)
             frames = max(1, math.ceil(report["duration"] * media.FPS - 1e-7))
@@ -100,14 +133,22 @@ def edit(args):
         raise ValueError("--max-shots 适用于视频输入，请指定正整数")
     if args.shot_seconds is not None and not (0.1 <= args.shot_seconds < math.inf):
         raise ValueError("--shot-seconds 至少为 0.1 秒")
-    out = (args.output_dir or WORKSPACE / args.inputs[0].stem).resolve()
+    group = args.technique.split("/")[0] if args.technique else None
+    full_frame = bool(inputs) and group in {"cam", "fx", "trans"}
+    label = args.inputs[0].stem if args.inputs else args.technique.replace("/", "-")
+    out = (args.output_dir or WORKSPACE / label).resolve()
     out.mkdir(parents=True, exist_ok=True)
     outputs = ["edit.mp4", "timeline.json"] + (["preview.gif"] if args.gif else [])
     for name in outputs:
         if (out / name).exists():
             raise ValueError(f"已保留 {out / name}，请另选 --output-dir")
     sources = [media.probe(p) for p in inputs]
-    shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, args.max_shots)
+    limit = args.max_shots
+    if full_frame and group == "trans" and not limit:
+        limit = 3
+    shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, limit)
+    if full_frame and group == "trans" and len(shots) < 2:
+        raise ValueError("转场至少需要两个镜头，请提供两个片段或含明显切点的视频")
     aspect = args.aspect or ("9:16" if sources and sources[0]["height"] > sources[0]["width"] else "16:9")
     ratio = list(map(int, aspect.split(":")))
     size = [2 * round(args.size * n / min(ratio) / 2) for n in ratio]
@@ -117,12 +158,19 @@ def edit(args):
     with TemporaryDirectory(dir=out) as work:
         tmp = Path(work)
         movie = tmp / "edit.mp4"
-        cmd = media.encoder(sources, shots, size, bool(titles), movie)
+        if args.technique:
+            report["technique"] = args.technique
+        base = tmp / "base.mp4" if full_frame else movie
+        text_effect = None if full_frame else args.technique
+        cmd = media.encoder(sources, shots, size, bool(titles or text_effect), base)
         if titles:
             report["titles"] = titles.name
-            render(titles, args, report, cmd)
+        if titles or text_effect:
+            render(titles, args, report, cmd, technique=text_effect)
         else:
             media.run(cmd)
+        if full_frame:
+            render(None, args, report, technique=args.technique, footage=(base, movie))
         actual = media.probe(movie)
         if abs(actual["duration"] - report["duration"]) > 1 / media.FPS + 0.001:
             raise ValueError("成片时长与计划不一致")

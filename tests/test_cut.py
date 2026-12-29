@@ -100,3 +100,30 @@ class ExportTests(unittest.TestCase):
         (self.work / "bad.srt").write_text("oops")
         self.cut("bad.srt", ok=False)
         self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_selected_technique_preserves_caption_text_and_timing(self):
+        (self.work / "caption.srt").write_text(
+            "1\n00:00:00,250 --> 00:00:00,900\n我的文字 / #1!", encoding="utf8")
+        report = self.cut("caption.srt", "--technique", "enter/riseMask")
+        cut = report["cuts"][0]
+        self.assertEqual((cut["text"], cut["enter"]), ("我的文字 / #1!", "riseMask"))
+        self.assertEqual((cut["start"], cut["end"]), (0.25, 0.9))
+
+    def test_transition_composites_adjacent_video_shots_and_preserves_audio(self):
+        run(FFMPEG + ["-f", "lavfi", "-i", "color=black:s=320x180:r=24:d=1",
+                      "-f", "lavfi", "-i", "color=white:s=320x180:r=24:d=1",
+                      "-f", "lavfi", "-i", "anullsrc=r=48000:d=2",
+                      "-filter_complex", "[0][1]concat=n=2:v=1:a=0", "-map", "2:a",
+                      str(self.work / "two.mp4")])
+        report = self.cut("two.mp4", "--technique", "trans/irisOpen")
+        self.assertEqual([s["trans"] for s in report["effects"]], [None, "irisOpen"])
+        self.assertTrue(probe(self.out / "edit.mp4")["audio"])
+        self.assertLess(max(self.frame(0.75)), 10)
+        blend = self.frame(1.125)
+        self.assertLess(min(blend), 20)
+        self.assertGreater(max(blend), 235)
+        self.assertGreater(min(self.frame(1.75)), 245)
+
+    def test_invalid_technique_does_not_silently_pick_another(self):
+        self.cut("--technique", "enter/barcode", ok=False)
+        self.assertFalse(self.out.exists())

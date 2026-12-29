@@ -13,12 +13,13 @@ def main():
     groups, tags = techniques.catalog()
 
     edit = commands.add_parser("cut", help="自动剪辑视频或生成文字动效 MP4")
-    edit.add_argument("inputs", type=Path, nargs="+", help="按顺序列出视频，或单个文字文件")
+    edit.add_argument("inputs", type=Path, nargs="*", help="按顺序列出视频，或单个文字文件")
     edit.add_argument("--output-dir", "-o", type=Path)
     edit.add_argument("--keep-silence", action="store_true", help="保留长静音")
     edit.add_argument("--shot-seconds", type=float, help="识别画面切换，限制每镜保留秒数")
     edit.add_argument("--max-shots", type=int, help="从视频中按时间顺序均匀选取，最多保留指定镜数")
     edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
+    edit.add_argument("--technique", metavar="GROUP/KEY", help="按手法浏览器中的编号剪辑，如 decor/barcode")
     edit.add_argument("--seed", type=int)
     edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
     edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
@@ -39,6 +40,11 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "cut":
+            if not args.inputs and not args.technique:
+                parser.error("请提供素材或指定 --technique 制作手法示例")
+            if args.technique and not any(args.technique == f"{g['id']}/{it['key']}"
+                                          for g in groups for it in g["items"]):
+                parser.error("未知手法，请使用手法浏览器中的 GROUP/KEY")
             cut.edit(args)
         elif args.command == "techniques":
             if args.limit < 1:

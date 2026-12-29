@@ -41,7 +41,7 @@
             track: group === 'trans' && cut.index === 1 ? 0.56 : 0.18});
         }
       }
-      if (overlay) continue;
+      if (overlay && group !== 'bg') continue;
       cut.scheme = 0;
       if (group === 'bg') {
         J.BG.videoCutGrid = previewGrid;

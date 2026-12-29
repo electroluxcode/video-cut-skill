@@ -1,7 +1,8 @@
 // Runs inside an offline Chromium page. The same engine powers the technique browser.
-({text, suffix, cues, aspect, width, height, fps, seed, overlay, duration}) => {
+({text, suffix, cues, aspect, width, height, fps, seed, overlay, duration, technique}) => {
   const config = suffix === '.json' ? JSON.parse(text) : {lyrics: text};
   const base = J.defaultProject();
+  const group = technique?.split('/')[0];
   const project = {...base, ...config, aspect, fps, seed: seed ?? config.seed ?? base.seed,
     timing: {...base.timing, offset: 0, tail: 0, ...config.timing},
     fx: {...base.fx, flash: false, hud: 'off', ...config.fx}};
@@ -16,12 +17,14 @@
   const {palette, grid} = VideoCut;
   const cuts = [];
   function record(plan, offset, end) {
-    VideoCut.apply(plan, {overlay});
+    VideoCut.apply(plan, {overlay, group});
+    if (technique && !plan.events.length && group === 'fx') throw Error('特效不可用');
     for (const cut of plan.cuts) {
       if (cut.start + offset >= end) continue;
       const {text, layout, enter, hold, exit, trans, cam, bg, treat} = cut;
       cuts.push({start: offset + cut.start, end: Math.min(end, offset + cut.end),
-        text, layout, enter, hold, exit, trans, cam, bg, treat});
+        text, layout, enter, hold, exit, trans, cam, bg: cut.bgP?.motif ?? bg, treat,
+        ...(technique ? {decor: cut.decor.map(d => d.id), fx: plan.events.filter(e => e.t >= cut.start && e.t < cut.end).map(e => e.type)} : {})});
     }
   }
   let segments;
@@ -31,6 +34,11 @@
       .map(c => ({...c, end: Math.min(c.end, duration)}));
     if (!cues.length) throw Error('字幕均在成片时长之外');
     segments = cues.map(({start, end, text}, i) => {
+      if (technique) {
+        const plan = selectedPlan(project, technique, [{text, start: 0, end: end - start}]);
+        record(plan, start, end);
+        return {start, end, plan};
+      }
       const overrides = {0: {single: true, ...(overlay ? {
         layout: 'lowerThird', enter: 'riseMask', hold: 'still', exit: 'cut',
         decor: [], treat: 'hardShadow', cam: 'push'
@@ -56,7 +64,22 @@
     });
     duration ||= segments.at(-1).end;
   } else {
-    const plan = J.plan(project, null);
+    let plan;
+    if (technique && !suffix) {
+      plan = selectedPlan(project, technique);
+      if (duration && duration < plan.duration) {
+        plan = selectedPlan(project, technique, [{text: 'video-cut', start: 0, end: duration}]);
+      }
+    } else {
+      if (technique) {
+        project.overrides = {...project.overrides};
+        J.parseLyrics(config.lyrics).lines.forEach((_, i) => {
+          project.overrides[i] = {...project.overrides[i], single: true};
+        });
+      }
+      plan = J.plan(project, null);
+      if (technique) plan = selectedPlan(project, technique, plan.cuts);
+    }
     duration ||= plan.duration;
     record(plan, 0, duration);
     segments = [{start: 0, end: plan.duration, plan}];
@@ -71,7 +94,8 @@
     if (segment && time >= segment.start) {
       const plan = segment.plan;
       renderer.frame(ctx, plan, time - segment.start, {
-        scale: width / plan.W, transparent: overlay, noHud: overlay, noPost: true, noGhost: true
+        scale: width / plan.W, transparent: overlay, noHud: overlay, backdrop: group === 'bg',
+        noPost: group !== 'fx', noGhost: group !== 'fx'
       });
     } else if (!overlay) {
       // Retain the same backdrop between timed captions.
