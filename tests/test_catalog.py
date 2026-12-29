@@ -29,7 +29,7 @@ class CatalogTests(unittest.TestCase):
         groups, tags = catalog()
         rows = list(search(groups, tags))
         self.assertEqual(len(groups), 10)
-        self.assertEqual(len({(r["group"], r["key"]) for r in rows}), 1715)
+        self.assertEqual(len({(r["group"], r["key"]) for r in rows}), 1720)
         items = list(search(groups, tags, "打字机体", group="layout", tag="calm"))
         self.assertEqual([r["key"] for r in items], ["type"])
 
@@ -48,7 +48,7 @@ class CatalogTests(unittest.TestCase):
                         if prefix:
                             self.assertIn(prefix, ui["details"])
                 rows = list(search(groups, tags, lang=lang))
-                self.assertEqual(len(rows), 1715)
+                self.assertEqual(len(rows), 1720)
                 self.assertTrue(all(r["title"] and r["desc"] and r["category"] for r in rows))
 
     def test_implementation_locations(self):
@@ -75,6 +75,21 @@ class CatalogTests(unittest.TestCase):
         result, = search(groups, tags, "双环边缘", group="trans")
         self.assertEqual(result["key"], "irisOpen")
         self.assertEqual(result["source"], sources()["trans"]["irisOpen"])
+
+    def test_search_video_cut_extensions(self):
+        groups, tags = catalog()
+        for query, lang, title, expected in [
+            ("Ken Burns", "zh", "缓移变焦", "cam/kenBurns"),
+            ("移轴虚化", "en", "Tilt-shift blur", "fx/tiltShift"),
+            ("交叉叠化", "ja", "クロスディゾルブ", "trans/crossDissolve"),
+            ("Dip to black", "zh", "淡至黑场", "trans/dipToBlack"),
+            ("白ディップ", "en", "Dip to white", "trans/dipToWhite"),
+        ]:
+            with self.subTest(technique=expected):
+                row, = search(groups, tags, query, lang=lang)
+                self.assertEqual(row["title"], title)
+                self.assertEqual(row["group"] + "/" + row["key"], expected)
+                self.assertTrue(row["source"].startswith("web-ui/extensions.js:"))
 
     def test_cross_language_search(self):
         groups, tags = catalog()

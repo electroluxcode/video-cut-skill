@@ -58,7 +58,7 @@ def check():
             rows = result[g]
             bad = {k:v for k,v in rows.items() if v[0] < peak or v[1] < (2 if k == "knJumpCut" else motion)}
             print(g, len(rows), "min change (%)", min(x[0] for x in rows.values()), "weak", bad)
-            assert len(rows) == {"cam":71, "trans":56, "fx":138}[g]
+            assert len(rows) == {"cam":72, "trans":59, "fx":139}[g]
             errors.extend(bad)
         assert not errors, errors
 

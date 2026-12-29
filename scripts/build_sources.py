@@ -8,7 +8,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.runtime_paths import ENGINE
-from scripts.techniques import catalog
+from scripts.techniques import catalog, extensions
 
 OUTPUT = ENGINE.with_name("sources.js")
 TABLES = dict(LAYOUTS="layout", ENTER="enter", EXIT="exit", HOLD="hold", DECOR="decor",
@@ -48,17 +48,23 @@ def index_sources():
         if group and key in expected[group]:
             if key in result[group]:
                 raise ValueError(f"Ambiguous {group}/{key}: {result[group][key]} and {n}")
-            result[group][key] = n
+            result[group][key] = f"web-ui/{ENGINE.name}:{n}"
+    extra = ENGINE.with_name("extensions.js")
+    for n, line in enumerate(extra.read_text("utf8").splitlines(), 1):
+        if match := re.match(r"^\s*extend\('(\w+)/(\w+)'", line):
+            group, key = match.groups()
+            if f"{group}/{key}" not in extensions() or key in result[group]:
+                raise ValueError(f"Unknown or duplicate extension at {extra.name}:{n}")
+            result[group][key] = f"web-ui/{extra.name}:{n}"
     missing = {g: sorted(keys - result[g].keys()) for g, keys in expected.items() if keys != result[g].keys()}
     if missing:
         raise ValueError(f"Missing implementations: {missing}")
-    refs = {g: {k: f"web-ui/{ENGINE.name}:{n}" for k,n in rows.items()} for g,rows in result.items()}
     # The full-frame variant suppresses the glyph renderer's ghost passes.
     shared = ENGINE.with_name("video-cut.js")
     line, = [n for n, text in enumerate(shared.read_text("utf8").splitlines(), 1)
              if "plan.footage.key === 'chroma'" in text]
-    refs["fx"]["chroma"] = f"web-ui/{shared.name}:{line}"
-    return refs
+    result["fx"]["chroma"] = f"web-ui/{shared.name}:{line}"
+    return result
 
 
 if __name__ == "__main__":

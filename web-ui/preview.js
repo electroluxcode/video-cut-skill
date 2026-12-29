@@ -101,7 +101,7 @@ function cycleSeconds(plan, group) {
 function previewTime(plan, g, now) {
   const c = plan.cuts[plan.cuts.length - 1];
   // Sample before a blink or static completely obscures both shots.
-  const freeze = {hrStaticCut: 1.55, hrBlink: 0.60}[c.trans] ?? 0.85;
+  const freeze = {hrStaticCut: 1.55, hrBlink: 0.60, dipToBlack: 0.44, dipToWhite: 0.44}[c.trans] ?? 0.85;
   const span = cycleSeconds(plan, g);
   const u = anim ? (now / 1000) % span : ({trans: freeze, exit: 0.45}[g] ?? 1.1);
   if (g === 'enter') return c.start + (u / span) * Math.max(0.3, c.inDur);

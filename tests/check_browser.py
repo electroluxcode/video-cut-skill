@@ -26,7 +26,7 @@ def check_filters(page):
     primary = page.locator("#groups button:visible")
     moods = page.locator("#moods")
     assert side.locator("button span:first-child").all_text_contents() == ["文字", "运镜", "特效", "转场"]
-    assert side.locator(".n").all_text_contents() == ["1450", "71", "138", "56"]
+    assert side.locator(".n").all_text_contents() == ["1450", "72", "139", "59"]
     assert "文字" in side.locator("[aria-pressed=true]").inner_text()
     assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
     assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
@@ -138,7 +138,9 @@ def check_tile(browser, touch):
 
 def check_detail(page):
     source = (ROOT / "web-ui/detail.html").as_uri()
-    for group, key in [("cam","push"), ("fx","chroma"), ("trans","irisOpen"), ("enter","cut"), ("exit","cut")]:
+    for group, key in [("cam","push"), ("fx","chroma"), ("trans","irisOpen"), ("enter","cut"), ("exit","cut"),
+                       ("cam","kenBurns"), ("fx","tiltShift"), ("trans","crossDissolve"),
+                       ("trans","dipToBlack"), ("trans","dipToWhite")]:
         page.goto(f"{source}?g={group}&key={key}&lang=zh")
         assert page.locator("article").is_visible()
         assert page.locator("main #library").is_visible()
@@ -379,7 +381,7 @@ def check():
           return {count, failures};
         }""")
         print(results["count"], results["failures"][:10])
-        assert not results["failures"] and results["count"] == 1715
+        assert not results["failures"] and results["count"] == 1720
         page.locator("#q").fill("center")
         assert page.evaluate("""() => {
           const cv = document.querySelector('canvas[data-k="center"]');

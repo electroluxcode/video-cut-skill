@@ -17,13 +17,26 @@ def locales():
 
 
 @cache
+def extensions():
+    return _data(BROWSER.with_name("extensions.js"), "EXTENSIONS")
+
+
+@cache
 def names():
-    return _data(BROWSER.with_name("names.js"), "LABELS")
+    labels = _data(BROWSER.with_name("names.js"), "LABELS")
+    for technique, meta in extensions().items():
+        group, key = technique.split("/")
+        labels[group][key] = meta["names"][:2]
+    return labels
 
 
 @cache
 def notes():
-    return _data(BROWSER.with_name("notes.js"), "NOTES")
+    data = _data(BROWSER.with_name("notes.js"), "NOTES")
+    for technique, meta in extensions().items():
+        group, key = technique.split("/")
+        data[group][key] = meta["notes"]
+    return data
 
 
 @cache
@@ -69,7 +82,14 @@ def read_options(args):
 
 
 def catalog():
-    return _data(BROWSER.with_name("catalog.js"), "DATA")["groups"], locales()["zh"]["tags"]
+    groups = _data(BROWSER.with_name("catalog.js"), "DATA")["groups"]
+    by_id = {g["id"]: g["items"] for g in groups}
+    for technique, meta in extensions().items():
+        group, key = technique.split("/")
+        zh, _, ja = meta["names"]
+        by_id[group].append(dict(key=key, name=ja, zh=zh, tags=meta["tags"],
+                                 badges=[], src=None, ae=None, desc=""))
+    return groups, locales()["zh"]["tags"]
 
 
 def search(groups, tags, query="", group=None, tag=None, lang="zh"):

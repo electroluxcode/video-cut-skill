@@ -148,6 +148,46 @@ class ExportTests(unittest.TestCase):
         self.assertAlmostEqual(sum(frame)/len(frame), 102, delta=5)
         self.assertLess(max(self.frame(.5)), 10)
 
+    def test_pan_and_zoom_moves_off_center_subject(self):
+        run(FFMPEG + ["-f", "lavfi", "-i", "color=black:s=320x180:r=24:d=1",
+                      "-vf", "drawbox=x=70:y=84:w=20:h=12:color=white:t=fill",
+                      str(self.work / "subject.mp4")])
+        self.cut("subject.mp4", "--technique", "cam/kenBurns")
+        # A 20% zoom around x=76% moves the box from x=80 to about x=47.
+        for t, center, width in [(0, 80, 20), (0.5, 64, 22), (0.95, 47, 24)]:
+            xs = [i % 320 for i, v in enumerate(self.frame(t)) if v > 128]
+            self.assertAlmostEqual(sum(xs) / len(xs), center, delta=2)
+            self.assertAlmostEqual(max(xs) - min(xs) + 1, width, delta=1)
+
+    def test_tilt_shift_keeps_focus_band_throughout_video(self):
+        run(FFMPEG + ["-f", "lavfi", "-i", "color=black:s=320x180:r=24:d=1.5",
+                      "-vf", "drawgrid=w=8:h=180:t=4:c=white", str(self.work / "lines.mp4")])
+        self.cut("lines.mp4", "--technique", "fx/tiltShift")
+        for t in (0, 0.5, 1.4):
+            frame = self.frame(t)
+            for row in (20, 90, 160):
+                pixels = frame[row * 320 + 40:row * 320 + 280]
+                contrast = max(pixels) - min(pixels)
+                if row == 90:
+                    self.assertGreater(contrast, 235)
+                else:
+                    self.assertLess(contrast, 45)
+
+    def test_dissolve_and_dip_levels(self):
+        for label, color in (("dark", "0x404040"), ("light", "0xc0c0c0")):
+            run(FFMPEG + ["-f", "lavfi", "-i", f"color={color}:s=320x180:r=24:d=1",
+                          str(self.work / (label + ".mp4"))])
+        for key, middle in (("crossDissolve", 128), ("dipToBlack", 0), ("dipToWhite", 255)):
+            with self.subTest(transition=key):
+                self.out = self.work / key
+                report = self.cut("dark.mp4", "light.mp4", "--technique", "trans/" + key,
+                                  "--transition-seconds", "0.5")
+                self.assertEqual(report["effects"][1]["transitionSeconds"], 0.5)
+                for time, level in [(0.9, 64), (1.125, (64 + middle)/2), (1.25, middle),
+                                    (1.375, (middle + 192)/2), (1.5, 192)]:
+                    frame = self.frame(time)
+                    self.assertAlmostEqual(sum(frame) / len(frame), level, delta=5)
+
     def test_grid_demos(self):
         for group, key in [("cam", "push"), ("fx", "invert"), ("trans", "irisOpen")]:
             with self.subTest(group=group):

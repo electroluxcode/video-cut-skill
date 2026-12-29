@@ -59,7 +59,7 @@
   // Amplify the original path, not the time axis or the direction of movement.
   // Gains reflect each move's native travel at card size. A flip already spans 100%.
   const gain = {
-    push: 12, orbitDrift: 5, barrelRoll: 1, focusIn: 4, rackFocus: 5,
+    kenBurns: 1.6, push: 12, orbitDrift: 5, barrelRoll: 1, focusIn: 4, rackFocus: 5,
     earthquake: 6, floatNoise: 5, hrNervous: 6, knCardFlip: 1, knRushIn: 1.25,
     handheld: 8, beatPunch: 5, whipIn: 1.6, roll: 5, xqFocusHunt: 4,
     xqBeatBreath: 5, xqWalkCam: 6, xqTripodNudge: 11, xqLongLens: 6,
@@ -83,8 +83,12 @@
 
   function prepareFootage(plan, group, key, demo = false) {
     plan.footage = {group, key};
-    if (demo && group === 'fx') {
-      for (const event of plan.events) event.demo = true;
+    if (group === 'fx') {
+      if (demo) {
+        for (const event of plan.events) event.demo = true;
+      } else if (J.FXE[key].wholeShot) {
+        plan.events = plan.cuts.map(cut => ({type: key, t: cut.start, dur: cut.dur}));
+      }
     }
     plan.fx.koma = 0;
     plan.fx.onTwos = false;
