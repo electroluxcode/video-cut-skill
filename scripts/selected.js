@@ -35,7 +35,7 @@ window.selectedPlan = (project, technique, spans, footage = false) => {
 
 // For camera, effects and transitions, the edited frames replace the sample glyphs.
 // The renderer composites the last frame of the preceding shot with the incoming shot.
-window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed}) => {
+window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, demo}) => {
   const [group, key] = technique.split('/');
   Math.random = J.rng(seed ?? 1);
   const plan = selectedPlan({aspect, fps}, technique, shots, true);
@@ -43,22 +43,30 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed}) 
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
   const renderer = new J.Renderer();
-  const image = document.createElement('canvas');
-  image.width = width; image.height = height;
-  const pixels = image.getContext('2d');
-  const previous = document.createElement('canvas');
-  previous.width = width; previous.height = height;
-  let current = -1;
   VideoCut.prepareFootage(plan, group, key);
-  renderer.drawCut = env => VideoCut.drawFootage(env, env.cut.index === current ? image : previous);
+  let updateFrame;
+  if (demo) {
+    renderer.drawCut = VideoCut.drawGridShot;
+  } else {
+    const image = document.createElement('canvas');
+    image.width = width; image.height = height;
+    const pixels = image.getContext('2d');
+    const previous = document.createElement('canvas');
+    previous.width = width; previous.height = height;
+    let current = -1;
+    renderer.drawCut = env => VideoCut.drawFootage(env, env.cut.index === current ? image : previous);
+    updateFrame = (t, rgba) => {
+      const index = J.cutAt(plan, t).index;
+      if (current !== index && index) previous.getContext('2d').drawImage(image, 0, 0);
+      current = index;
+      const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(rgba)
+        : Uint8Array.from(atob(rgba), c => c.charCodeAt(0));
+      pixels.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer), width, height), 0, 0);
+    };
+  }
   window.renderFrame = (i, rgba) => {
     const t = i / fps;
-    const index = J.cutAt(plan, t).index;
-    if (current !== index && index) previous.getContext('2d').drawImage(image, 0, 0);
-    current = index;
-    const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(rgba)
-      : Uint8Array.from(atob(rgba), c => c.charCodeAt(0));
-    pixels.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer), width, height), 0, 0);
+    updateFrame?.(t, rgba);
     renderer.frame(ctx, plan, t, {scale: width / plan.W, noGhost: true, noHud: true, noPost: group !== 'fx'});
     return canvas.toDataURL('image/png').split(',')[1];
   };

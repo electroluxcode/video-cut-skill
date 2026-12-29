@@ -58,7 +58,7 @@ python run.py cut examples/landscape/source.mp4 --titles examples/landscape/titl
 python run.py cut examples/landscape/source.mp4 --technique trans/irisOpen --shot-seconds 2.5 -o workspace/iris
 ```
 
-每次指定一种手法。文字类手法使用卡片的配套动效和输入的文字、时间码。有视频但没有文案时，默认在开头叠加 `video-cut`。运镜、特效和转场会逐帧处理已剪辑的视频，保留音轨。未提供素材时，运镜与特效统一使用月夜星空，转场固定从月夜星空切到日落海面。使用自己的视频时，转场默认选取最多三个镜头，至少需要两个，可用 `--max-shots` 调整。时间线的 `technique` 保存所选编号。
+每次指定一种手法。文字类手法使用卡片的配套动效和输入的文字、时间码。有视频但没有文案时，默认在开头叠加 `video-cut`。运镜、特效和转场会逐帧处理已剪辑的视频，保留音轨。未提供素材时，运镜与特效共用文字卡片的深色点阵底，不加文字。转场固定从同一底图的全景切到两倍近景。使用自己的视频时，转场默认选取最多三个镜头，至少需要两个，可用 `--max-shots` 调整。时间线的 `technique` 保存所选编号。
 
 ## 手法与验证
 
@@ -67,9 +67,9 @@ python run.py cut examples/landscape/source.mp4 --technique trans/irisOpen --sho
 | 侧边栏 | 预览素材 | 数量 |
 | --- | --- | ---: |
 | 文字 | 深色点阵底和黄色 `video-cut` 样字 | 1,450 |
-| 运镜 | 无字月夜星空 | 71 |
-| 特效 | 无字月夜星空 | 138 |
-| 转场 | 月夜星空 → 日落海面 | 56 |
+| 运镜 | 无字深色点阵 | 71 |
+| 特效 | 无字深色点阵 | 138 |
+| 转场 | 无字深色点阵全景 → 两倍近景 | 56 |
 
 右上角可切换简体中文、英语和日语，搜索支持三种语言和手法 key。切换时保留筛选条件与页码，复制的提示词使用当前语言。网页优先使用链接中的 `lang=zh`、`lang=en` 或 `lang=ja`，其次使用上次选择和浏览器语言。命令行检索默认简中。
 
@@ -82,4 +82,4 @@ python -m unittest discover -s tests -v
 python tests/check_browser.py
 ```
 
-`python scripts/build_examples.py` 可从随附素材离线重跑两套示例并替换其 MP4、GIF、时间线和网页风景预览帧。网页预览和导出共用本机 Arial 700，缺字时回退到微软雅黑、Noto Sans 或系统无衬线字体。压缩、描边等手法仍会改变文字外观。
+`python scripts/build_examples.py` 可从随附素材离线重跑两套示例并替换其 MP4、GIF 和时间线。卡片的点阵背景由渲染引擎直接绘制，无需生成预览帧。网页预览和导出共用本机 Arial 700，缺字时回退到微软雅黑、Noto Sans 或系统无衬线字体。压缩、描边等手法仍会改变文字外观。

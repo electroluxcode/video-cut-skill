@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory, TemporaryFile
 
 from . import media
-from .runtime_paths import ENGINE, ROOT, WORKSPACE
+from .runtime_paths import ENGINE, WORKSPACE
 
 TEXT = {".srt", ".vtt", ".txt", ".lrc", ".json"}
 STAMP = r"((?:\d+:)?\d{1,2}:\d{2}[.,]\d+)"
@@ -104,11 +104,13 @@ def render(path, args, report, cmd=None, *, technique=None, footage=None):
             page.add_script_tag(path=str(ENGINE.with_name("video-cut.js")))
             if technique:
                 page.add_script_tag(path=str(Path(__file__).with_name("selected.js")))
-            if footage:
-                opts["shots"] = report["shots"]
+            if footage or report.get("demo") == "dotGrid":
+                opts.update(shots=report["shots"], demo=not footage)
                 report["effects"] = page.evaluate("opts => footageRenderer(opts)", opts)
-                base, target = footage
-                process_shots(page, base, target, report)
+                if footage:
+                    process_shots(page, *footage, report)
+                else:
+                    stream_frames(cmd, page, sum(s["frames"] for s in report["shots"]))
                 browser.close()
                 return
             result = page.evaluate(Path(__file__).with_name("motion.js").read_text("utf-8"), opts)
@@ -132,10 +134,8 @@ def edit(args):
     group = args.technique.split("/")[0] if args.technique else None
     footage = group in {"cam", "fx", "trans"}
     demo = footage and not inputs and not titles
-    if demo:
-        inputs = [ROOT / "examples/landscape/source.mp4"]
-    full_frame = bool(inputs) and footage
-    if args.max_shots is not None and (args.max_shots < 1 or not inputs):
+    real_footage = bool(inputs) and footage
+    if args.max_shots is not None and (args.max_shots < 1 or not (inputs or demo)):
         raise ValueError("--max-shots 适用于视频输入，请指定正整数")
     if args.shot_seconds is not None and not (0.1 <= args.shot_seconds < math.inf):
         raise ValueError("--shot-seconds 至少为 0.1 秒")
@@ -150,9 +150,9 @@ def edit(args):
     if demo:
         shots = media.demo_timeline(group, args.shot_seconds)[:args.max_shots]
     else:
-        limit = args.max_shots or (3 if full_frame and group == "trans" else None)
+        limit = args.max_shots or (3 if real_footage and group == "trans" else None)
         shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, limit)
-    if full_frame and group == "trans" and len(shots) < 2:
+    if (real_footage or demo) and group == "trans" and len(shots) < 2:
         raise ValueError("转场至少需要两个镜头，请提供两个片段或含明显切点的视频")
     aspect = args.aspect or ("9:16" if sources and sources[0]["height"] > sources[0]["width"] else "16:9")
     ratio = list(map(int, aspect.split(":")))
@@ -165,16 +165,18 @@ def edit(args):
         movie = tmp / "edit.mp4"
         if args.technique:
             report["technique"] = args.technique
-        base = tmp / "base.mp4" if full_frame else movie
-        text_effect = None if full_frame else args.technique
-        cmd = media.encoder(sources, shots, size, bool(titles or text_effect), base)
+        base = tmp / "base.mp4" if real_footage else movie
+        overlay_effect = None if real_footage else args.technique
+        if demo:
+            report["demo"] = "dotGrid"
+        cmd = media.encoder(sources, [] if demo else shots, size, bool(titles or overlay_effect), base)
         if titles:
             report["titles"] = titles.name
-        if titles or text_effect:
-            render(titles, args, report, cmd, technique=text_effect)
+        if titles or overlay_effect:
+            render(titles, args, report, cmd, technique=overlay_effect)
         else:
             media.run(cmd)
-        if full_frame:
+        if real_footage:
             render(None, args, report, technique=args.technique, footage=(base, movie))
         actual = media.probe(movie)
         if abs(actual["duration"] - report["duration"]) > 1 / media.FPS + 0.001:

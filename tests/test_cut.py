@@ -128,17 +128,22 @@ class ExportTests(unittest.TestCase):
         self.cut("--technique", "enter/barcode", ok=False)
         self.assertFalse(self.out.exists())
 
-    def test_comparison_footage(self):
+    def test_grid_demos(self):
         for group, key in [("cam", "push"), ("fx", "invert"), ("trans", "irisOpen")]:
             with self.subTest(group=group):
                 self.out = self.work / group
                 report = self.cut("--technique", f"{group}/{key}")
-                self.assertEqual(report["sources"], ["source.mp4"])
+                self.assertEqual(report["sources"], [])
+                self.assertEqual(report["demo"], "dotGrid")
                 self.assertNotIn("titles", report)
                 self.assertFalse(report.get("cuts"))
-                spans = [(shot["in"], shot["out"]) for shot in report["shots"]]
-                self.assertEqual(spans, [(6, 9), (3, 6)] if group == "trans" else [(6, 9)])
+                spans = [(shot["start"], shot["end"]) for shot in report["shots"]]
+                self.assertEqual(spans, [(0, 3), (3, 6)] if group == "trans" else [(0, 3)])
                 self.assertEqual(report["effects"][-1][group], key)
-                self.assertLess(sum(self.frame(1.0)) / (320 * 180), 90)
+                frame = self.frame(1.0)
+                self.assertAlmostEqual(sum(frame) / len(frame), 24, delta=4)
+                self.assertGreater(max(frame), 50)
                 if group == "trans":
-                    self.assertGreater(sum(self.frame(4.0)) / (320 * 180), 100)
+                    close_up = self.frame(4.0)
+                    self.assertAlmostEqual(sum(close_up) / len(close_up), 24, delta=4)
+                    self.assertGreater(sum(abs(a - b) > 12 for a, b in zip(frame, close_up)), 500)

@@ -6,8 +6,6 @@ import re
 import subprocess
 
 FPS = 24
-# Seconds in the bundled source.mp4, in presentation order: night, then sunset.
-DEMO_SHOTS = ((6, 9), (3, 6))
 FFMPEG = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-n"]
 
 
@@ -86,12 +84,8 @@ def timeline(sources, trim, shot_seconds, max_shots=None):
 
 
 def demo_timeline(group, shot_seconds=None):
-    spans = DEMO_SHOTS if group == "trans" else DEMO_SHOTS[:1]
-    candidates = []
-    for start, end in spans:
-        trim = max(0, (end - start - shot_seconds) / 2) if shot_seconds else 0
-        candidates.append((0, start + trim, end - trim))
-    return assemble_shots(candidates)
+    duration = min(3, shot_seconds or 3)
+    return assemble_shots([(None, 0, duration)] * (2 if group == "trans" else 1))
 
 
 def assemble_shots(candidates):
