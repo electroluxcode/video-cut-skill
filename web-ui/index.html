@@ -36,9 +36,8 @@
   .row-moods { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:18px 0 12px; }
   #groups[hidden] { display:none; }
   #groups:not([hidden]) + .row-moods { padding-top:0; }
-  .pill { padding:9px 18px; font-size:13.5px; border-radius:999px; font-weight:500; cursor:pointer; user-select:none;
+  .pill { padding:7px 14px; font-size:12.5px; border-radius:999px; font-weight:500; cursor:pointer; user-select:none;
           background:var(--card); border:1px solid var(--line); color:var(--dim); transition:all .15s; }
-  .pill.mood { padding:7px 14px; font-size:12.5px; }
   .pill:hover { color:var(--fg); background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.22); }
   .pill.on { background:#fff; color:#000; border-color:#fff; }
   .sep { width:1px; height:22px; background:var(--line); margin:0 6px; }
@@ -54,7 +53,7 @@
     .nav-in { gap:8px; padding:0 12px; }
     #lang { max-width:100px; padding-left:9px; }
     .row-moods { gap:6px; }
-    .pill.mood { padding:6px 10px; }
+    .pill { padding:6px 10px; }
   }
   @media (max-width: 900px) {
     .shell { display:block; padding:0 14px; }
@@ -221,14 +220,15 @@ const sheets = LANDSCAPES.images.map(src => {
   return image;
 });
 const sheetsReady = Promise.all(sheets.map(image => image.decode()));
+// Night is the common comparison shot. Only transitions use the second sheet.
 if (sceneR) sceneR.drawCut = env => {
-  const {group, scene} = env.plan.footage;
   const {cols, rows, fps} = LANDSCAPES;
-  const image = sheets[(scene + env.cut.index) % sheets.length];
+  const image = sheets[env.cut.index];
   const w = image.naturalWidth / cols, h = image.naturalHeight / rows;
-  // Hold the previous shot's last frame while the next shot enters.
-  const frame = group === 'trans' && !env.cut.index ? cols * rows - 1 :
-    Math.min(cols * rows - 1, Math.floor(env.lt * fps));
+  const transition = env.plan.footage.group === 'trans';
+  const frame = transition
+    ? (env.cut.index === 0 ? cols * rows - 1 : Math.floor(env.lt * fps))
+    : sceneR.sourceFrame;
   VideoCut.drawFootage(env, image, (frame % cols) * w, Math.floor(frame / cols) * h, w, h);
 };
 const planCache = new Map();
@@ -246,7 +246,6 @@ function planFor(g, k) {
     J.setLang('en');
     const sample = J.previewPlan(projectFor(), g, k);
     plan = textGroups.includes(g) ? VideoCut.apply(sample, {group: g}) : VideoCut.prepareFootage(sample, g, k);
-    if (plan.footage) plan.footage.scene = groupOf(g).items.findIndex(item => item.key === k) % sheets.length;
   } catch (e) { console.warn(g, k, e); }
   if (planCache.size > 900) planCache.delete(planCache.keys().next().value);
   planCache.set(id, plan);
@@ -271,6 +270,11 @@ function previewTime(plan, g, now) {
 }
 function drawThumb(ctx, plan, g, now) {
   const renderer = plan.footage ? sceneR : previewR;
+  if (plan.footage) {
+    // Keep source playback independent of each effect's duration and freeze point.
+    const {fps, cols, rows} = LANDSCAPES;
+    renderer.sourceFrame = anim ? Math.floor(now * fps / 1000) % (cols * rows) : Math.floor(cols * rows / 2);
+  }
   renderer.frame(ctx, plan, previewTime(plan, g, now), {
     scale: ctx.canvas.width / plan.W, fast: g !== 'cam', noHud: true, noPost: g !== 'fx', noGhost: true
   });
@@ -475,7 +479,8 @@ function renderPager(pages) {
 /* ---------- copy prompt ---------- */
 function promptText(g, it) {
   const action = ui.action[g.id].replace('{name}', nameOf(g, it));
-  const template = textGroups.includes(g.id) ? ui.prompt : ui.footagePrompt;
+  const template = textGroups.includes(g.id) ? ui.prompt :
+    ui.footagePrompt.replace('{sample}', g.id === 'trans' ? ui.transitionSample : ui.nightSample);
   return template.replace('{action}', action).replace('{id}', g.id + '/' + it.key);
 }
 async function copyPrompt(g, it) {

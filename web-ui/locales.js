@@ -100,7 +100,9 @@ const LOCALES = {
     },
     "techniqueLabel": "手法",
     "text": "文字",
-    "footagePrompt": "请用 $video-cut-skill 自动剪辑我提供的视频，{action}（--technique {id}）。不要添加文字，导出 MP4 和剪辑时间线。没有素材时，使用随附的无字二次元风景。"
+    "footagePrompt": "请用 $video-cut-skill 自动剪辑我提供的视频，{action}（--technique {id}）。不要添加文字，导出 MP4 和剪辑时间线。没有素材时，使用{sample}。",
+    "nightSample": "随附的无字月夜星空镜头",
+    "transitionSample": "随附的两个无字镜头，从月夜星空切到日落海面"
   },
   "en": {
     "title": "Technique browser",
@@ -205,7 +207,9 @@ const LOCALES = {
     },
     "techniqueLabel": "Technique",
     "text": "Text",
-    "footagePrompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Add no text. Export an MP4 and the edit timeline. If no footage is available, use the included anime landscapes without titles."
+    "footagePrompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Add no text. Export an MP4 and the edit timeline. If no footage is available, use {sample}.",
+    "nightSample": "the included moonlit night shot without titles",
+    "transitionSample": "the two included shots without titles, moving from the moonlit night to the ocean at sunset"
   },
   "ja": {
     "title": "手法ブラウザー",
@@ -308,6 +312,8 @@ const LOCALES = {
     },
     "techniqueLabel": "手法",
     "text": "文字",
-    "footagePrompt": "$video-cut-skill で提供した映像を編集し、{action}（--technique {id}）。文字は追加せず、MP4 と編集タイムラインを書き出してください。素材がなければ、付属の文字なしのアニメ風風景を使ってください。"
+    "footagePrompt": "$video-cut-skill で提供した映像を編集し、{action}（--technique {id}）。文字は追加せず、MP4 と編集タイムラインを書き出してください。素材がなければ、{sample}を使ってください。",
+    "nightSample": "付属の文字なしの月夜の映像",
+    "transitionSample": "月夜から夕暮れの海へと切り替わる、付属の文字なしの2カット"
   }
 };

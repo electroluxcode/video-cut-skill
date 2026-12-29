@@ -56,7 +56,7 @@ python run.py cut examples/landscape/source.mp4 --titles examples/landscape/titl
 python run.py cut examples/landscape/source.mp4 --technique trans/irisOpen --shot-seconds 2.5 -o workspace/iris
 ```
 
-每次指定一种手法。文字类手法使用卡片的配套动效和输入的文字、时间码。有视频但没有文案时，默认在开头叠加 `video-cut`。运镜、特效和转场会逐帧处理已剪辑的视频，保留音轨。未提供素材时，这三类使用随附的三镜无字风景，其余手法使用文字示例。转场默认选取最多三个镜头，至少需要两个，可用 `--max-shots` 调整。时间线的 `technique` 保存所选编号。
+每次指定一种手法。文字类手法使用卡片的配套动效和输入的文字、时间码。有视频但没有文案时，默认在开头叠加 `video-cut`。运镜、特效和转场会逐帧处理已剪辑的视频，保留音轨。未提供素材时，运镜与特效统一使用月夜星空，转场固定从月夜星空切到日落海面。使用自己的视频时，转场默认选取最多三个镜头，至少需要两个，可用 `--max-shots` 调整。时间线的 `technique` 保存所选编号。
 
 ## 手法与验证
 
@@ -65,9 +65,9 @@ python run.py cut examples/landscape/source.mp4 --technique trans/irisOpen --sho
 | 侧边栏 | 预览素材 | 数量 |
 | --- | --- | ---: |
 | 文字 | 深色点阵底和黄色 `video-cut` 样字 | 1,450 |
-| 运镜 | 无字风景 | 71 |
-| 特效 | 无字风景 | 138 |
-| 转场 | 两个不同的无字风景镜头 | 56 |
+| 运镜 | 无字月夜星空 | 71 |
+| 特效 | 无字月夜星空 | 138 |
+| 转场 | 月夜星空 → 日落海面 | 56 |
 
 右上角可切换简体中文、英语和日语，搜索支持三种语言和手法 key。切换时保留筛选条件与页码，复制的提示词使用当前语言。网页优先使用链接中的 `lang=zh`、`lang=en` 或 `lang=ja`，其次使用上次选择和浏览器语言。命令行检索默认简中。
 

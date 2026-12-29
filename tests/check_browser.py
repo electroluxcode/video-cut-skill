@@ -10,6 +10,15 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_tag_sizes(page):
+    sizes = page.locator("#groups button, #moods button").evaluate_all("""buttons =>
+        buttons.map(b => {
+          const css = getComputedStyle(b);
+          return [b.getBoundingClientRect().height, css.fontSize, css.padding];
+        })""")
+    assert len(sizes) == 14 and all(s == sizes[0] for s in sizes), sizes
+
+
 def check_filters(page):
     url = (ROOT / "web-ui/index.html").as_uri()
     page.goto(url + "?g=enter&lang=zh&a=0&t=horror,emotional&page=2")
@@ -22,6 +31,7 @@ def check_filters(page):
     assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
     assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
     assert moods.locator("[aria-pressed=true]").all_text_contents() == ["感性", "恐怖"]
+    check_tag_sizes(page)
     assert page.locator(".pbtn.cur").inner_text() == "2"
     page.locator('[data-group="layout"]').click()
     assert "g=layout" in page.url and "page=" not in page.url
@@ -68,6 +78,7 @@ def check_filters(page):
         page.select_option("#lang", lang)
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         assert primary.count() == 7
+        check_tag_sizes(page)
     page.set_viewport_size({"width": 1280, "height": 760})
 
 
@@ -147,6 +158,15 @@ def check():
           fonts.add(J.varFontCSS('mincho_bold', 100, 0.2));
           if (fonts.size !== 1 || ![...fonts][0].startsWith('700 100.00px "Arial"'))
             throw Error('Inconsistent typefaces');
+          if (sheets.length !== 2) throw Error('Expected only night and sunset');
+          const originalDraw = VideoCut.drawFootage;
+          const frames = new Set();
+          let sources = [];
+          VideoCut.drawFootage = (env, image, x, y, w, h) => {
+            sources[env.cut.index] = sheets.indexOf(image);
+            if (env.plan.footage.group !== 'trans') frames.add([x, y, w, h].join(','));
+            originalDraw(env, image, x, y, w, h);
+          };
           let count = 0;
           for (const g of DATA.groups) {
             for (const item of g.items) {
@@ -176,15 +196,20 @@ def check():
                 }
                 let glyphs = 0;
                 if (footage) ctx.fillText = ctx.strokeText = () => { glyphs++; };
+                sources = [];
                 drawThumb(ctx, plan, g.id, 800);
                 if (footage) {
                   delete ctx.fillText; delete ctx.strokeText;
                   if (glyphs) throw Error('Rendered text on footage');
+                  if (sources.join(',') !== (g.id === 'trans' ? '0,1' : '0'))
+                    throw Error('Wrong source order: ' + sources);
+                  if (frames.size !== 1) throw Error('Comparison frame drifted');
                 }
                 count++;
               } catch (e) { failures.push([g.id, item.key, e.message]); }
             }
           }
+          VideoCut.drawFootage = originalDraw;
           return {count, failures};
         }""")
         print(results["count"], results["failures"][:10])
