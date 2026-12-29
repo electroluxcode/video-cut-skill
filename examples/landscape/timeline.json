@@ -1,0 +1,54 @@
+{
+  "sources": [
+    "source.mp4"
+  ],
+  "shots": [
+    {
+      "source": 0,
+      "in": 0.25,
+      "out": 2.75,
+      "start": 0.0,
+      "end": 2.5,
+      "frames": 60
+    },
+    {
+      "source": 0,
+      "in": 3.25,
+      "out": 5.75,
+      "start": 2.5,
+      "end": 5.0,
+      "frames": 60
+    },
+    {
+      "source": 0,
+      "in": 6.25,
+      "out": 8.75,
+      "start": 5.0,
+      "end": 7.5,
+      "frames": 60
+    }
+  ],
+  "aspect": "16:9",
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "duration": 7.5,
+  "titles": "title.json",
+  "style": "noir",
+  "seed": 51,
+  "cuts": [
+    {
+      "start": 0,
+      "end": 1.9,
+      "text": "video-cut",
+      "layout": "center",
+      "enter": "riseMask",
+      "hold": "trackBreathe",
+      "exit": "sinkMask",
+      "trans": null,
+      "cam": "push",
+      "bg": "none",
+      "treat": "none"
+    }
+  ]
+}

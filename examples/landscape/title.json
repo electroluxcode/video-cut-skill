@@ -1,0 +1,11 @@
+{
+  "lyrics": "video-cut",
+  "lang": "en",
+  "style": "noir",
+  "seed": 51,
+  "colors": {"enabled": true, "fg": "#10224B"},
+  "timing": {"lastDur": 1.9},
+  "overrides": {
+    "0": {"single": true, "layout": "center", "enter": "riseMask", "hold": "trackBreathe", "exit": "sinkMask", "treat": "none", "bg": "none", "cam": "push", "decor": []}
+  }
+}

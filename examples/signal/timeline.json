@@ -1,0 +1,53 @@
+{
+  "sources": [],
+  "shots": [],
+  "aspect": "16:9",
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "duration": 6.0,
+  "titles": "project.json",
+  "style": "caution",
+  "seed": 986,
+  "cuts": [
+    {
+      "start": 0,
+      "end": 2,
+      "text": "video-cut",
+      "layout": "center",
+      "enter": "riseMask",
+      "hold": "trackBreathe",
+      "exit": "cut",
+      "trans": null,
+      "cam": "push",
+      "bg": "concentric",
+      "treat": "none"
+    },
+    {
+      "start": 2,
+      "end": 4,
+      "text": "video-cut",
+      "layout": "tyFullTrack",
+      "enter": "cut",
+      "hold": "still",
+      "exit": "cut",
+      "trans": "pushSlide",
+      "cam": "push",
+      "bg": "dotGrid",
+      "treat": "none"
+    },
+    {
+      "start": 4,
+      "end": 6,
+      "text": "video-cut",
+      "layout": "center",
+      "enter": "cut",
+      "hold": "hWave",
+      "exit": "shrink",
+      "trans": "irisOpen",
+      "cam": "push",
+      "bg": "none",
+      "treat": "none"
+    }
+  ]
+}
