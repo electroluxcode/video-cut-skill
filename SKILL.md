@@ -25,7 +25,7 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 
 ## 指定手法
 
-参考[单镜标题](examples/landscape/title.json)和[三镜工程](examples/signal/project.json)。用 `python run.py techniques riseMask --group enter --json` 查 key。同名手法按组区分。工程的 `lyrics` 支持 LRC 时间码，`overrides` 从第 0 行起指定布局、入场、保持、退场和转场。设置 `single` 为 true 可避免一行拆成多镜。将工程作为 `--titles` 时叠在视频上，单独输入时渲染完整背景。
+参考[单镜标题](examples/landscape/title.json)和[三镜工程](examples/signal/project.json)。用 `python run.py techniques riseMask --group enter --json` 查 key。同名手法按组区分。工程的 `lyrics` 支持 LRC 时间码，`overrides` 从第 0 行起指定布局、入场、保持、退场和转场。设置 `single` 为 true 可避免一行拆成多镜。将工程作为 `--titles` 时叠在视频上，单独输入时始终使用深色点阵背景和黄色文字，转场和字幕空档也保持同一底色。
 
 ## 核对交付
 

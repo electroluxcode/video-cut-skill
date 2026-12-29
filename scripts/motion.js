@@ -15,8 +15,22 @@
   const ctx = canvas.getContext('2d');
   Math.random = J.rng(project.seed);
   const renderer = new J.Renderer();
+  // Keep the original dark caution palette and dot spacing through cuts and subtitle gaps.
+  const palette = J.STYLES.caution.schemes[2];
+  const grid = {seed: 784117227, sp: 0.0462267, k: 0.2662854, plus: true};
   const cuts = [];
   function record(plan, offset, end) {
+    if (!overlay) {
+      plan.style.schemes = [palette];
+      plan.keyBg = null;
+      plan.fx.texture = 0;
+      for (const cut of plan.cuts) {
+        cut.scheme = 0;
+        cut.bg = 'dotGrid';
+        cut.bgP = grid;
+        if (cut.layout === 'center') cut.params.accent = false;
+      }
+    }
     for (const cut of plan.cuts) {
       if (cut.start + offset >= end) continue;
       const {text, layout, enter, hold, exit, trans, cam, bg, treat} = cut;
@@ -71,11 +85,17 @@
     if (segment && time >= segment.start) {
       const plan = segment.plan;
       renderer.frame(ctx, plan, time - segment.start, {
-        scale: width / plan.W, transparent: overlay, noHud: overlay, noPost: overlay, noGhost: overlay
+        scale: width / plan.W, transparent: overlay, noHud: overlay, noPost: true, noGhost: true
       });
     } else if (!overlay) {
-      ctx.fillStyle = segments[0].plan.style.schemes[0].bg;
-      ctx.fillRect(0, 0, width, height);
+      // Retain the same backdrop between timed captions.
+      const {W, H} = segments[0].plan;
+      ctx.save();
+      ctx.scale(width / W, height / H);
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
+      J.BG.dotGrid.draw({ctx, W, H, sc: palette, t: time + 0.5}, grid);
+      ctx.restore();
     }
     return canvas.toDataURL('image/png').split(',')[1];
   };
