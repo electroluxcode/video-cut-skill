@@ -101,8 +101,8 @@ const LOCALES = {
     "techniqueLabel": "手法",
     "text": "文字",
     "footagePrompt": "请用 $video-cut-skill 剪辑我的视频，{action}。\n不添加文字。若未提供视频，{sample}。\n导出 MP4 和剪辑时间线。",
-    "nightSample": "请用随附的月夜星空镜头演示",
-    "transitionSample": "请用随附的两个镜头演示，从月夜星空切到日落海面",
+    "gridSample": "请用无字深色点阵背景演示",
+    "transitionSample": "请用深色点阵背景演示，从全景切到两倍近景",
     "preview": "效果预览"
   },
   "en": {
@@ -209,8 +209,8 @@ const LOCALES = {
     "techniqueLabel": "Technique",
     "text": "Text",
     "footagePrompt": "Use $video-cut-skill to {action}.\nDo not add text. If I haven't provided footage, use {sample}.\nExport an MP4 and the edit timeline.",
-    "nightSample": "the included moonlit sky shot",
-    "transitionSample": "the moonlit sky shot followed by the ocean at sunset",
+    "gridSample": "the dark dot grid",
+    "transitionSample": "a wide shot of the dark dot grid followed by a 2× close-up",
     "preview": "Preview"
   },
   "ja": {
@@ -315,8 +315,8 @@ const LOCALES = {
     "techniqueLabel": "手法",
     "text": "文字",
     "footagePrompt": "$video-cut-skill で映像を編集し、{action}。\n文字は追加せず、映像がなければ{sample}。\nMP4 と編集タイムラインを書き出してください。",
-    "nightSample": "付属の月夜の映像を使ってください",
-    "transitionSample": "月夜の空から夕暮れの海へ切り替えてください",
+    "gridSample": "暗いドットグリッドを使ってください",
+    "transitionSample": "暗いドットグリッドの全景から2倍の拡大表示へ切り替えてください",
     "preview": "プレビュー"
   }
 };

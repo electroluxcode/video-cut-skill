@@ -56,7 +56,6 @@
   }
 
   // The browser and exporter use the same camera, transition and post-effect passes.
-  // Only the source of the image differs (preview sheet vs. decoded video frame).
   function prepareFootage(plan, group, key) {
     plan.footage = {group, key};
     plan.fx.koma = 0;
@@ -73,20 +72,43 @@
     return plan;
   }
 
-  function drawFootage(env, image, sx = 0, sy = 0, sw = image.width, sh = image.height) {
+  // Freeze the same text-free grid for every card so only the selected effect moves.
+  // The second transition shot is a close-up of the first.
+  const gridShots = new Map();
+  function drawGridShot(env) {
+    const {W, H, cut} = env;
+    const zoom = cut.index === 0 ? 1 : 2;
+    const key = [W, H, zoom].join('/');
+    if (!gridShots.has(key)) {
+      const frame = document.createElement('canvas');
+      frame.width = W;
+      frame.height = H;
+      const ctx = frame.getContext('2d');
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      J.BG.dotGrid.draw({ctx, W, H, sc: palette, t: 1.1}, grid);
+      gridShots.set(key, frame);
+    }
+    VideoCut.drawFootage(env, gridShots.get(key));
+  }
+
+  function drawFootage(env, image) {
     if (env.pass !== 'main') return;
     const {ctx, W, H, plan} = env;
-    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.drawImage(image, 0, 0, W, H);
     if (plan.footage.group === 'fx' && plan.footage.key === 'chroma') {
       const dt = env.lt - 0.04;
       if (dt >= 0 && dt < 0.24) {
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = 0.5 * (1 - dt / 0.24);
         ctx.filter = 'sepia(1) saturate(5) hue-rotate(145deg)';
-        ctx.drawImage(image, sx, sy, sw, sh, W * 0.015, 0, W, H);
+        ctx.drawImage(image, W * 0.015, 0, W, H);
       }
     }
   }
 
-  window.VideoCut = {apply, palette, grid, prepareFootage, drawFootage};
+  window.VideoCut = {apply, palette, grid, prepareFootage, drawFootage, drawGridShot};
 })();

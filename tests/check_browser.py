@@ -50,10 +50,12 @@ def check_filters(page):
           const cv = document.querySelector('#grid canvas');
           const ctx = cv.getContext('2d');
           const rgba = ctx.getImageData(0,0,cv.width,cv.height).data;
-          let color = 0;
-          for (let i = 0; i < rgba.length; i += 4)
-            if (Math.abs(rgba[i] - rgba[i+2]) > 40) color++;
-          return color > cv.width * cv.height * 0.12;
+          let dark = 0, gold = 0;
+          for (let i = 0; i < rgba.length; i += 4) {
+            if (rgba[i] < 55 && rgba[i+1] < 55 && rgba[i+2] < 55) dark++;
+            if (rgba[i] - rgba[i+2] > 15 && rgba[i+1] > rgba[i+2]) gold++;
+          }
+          return dark > cv.width * cv.height * 0.85 && gold > 500;
         }"""), group
     page.locator('[data-t="glitch"]').click()
     assert "g=trans" in page.url and "t=glitch" in page.url
@@ -131,6 +133,7 @@ def check():
                 && text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
                 && lines.at(-1) === '--technique ' + g.id + '/' + it.key
                 && (textGroups.includes(g.id) || !text.includes('video-cut', text.indexOf('-skill') + 6))
+                && (textGroups.includes(g.id) || text.includes(g.id === 'trans' ? ui.transitionSample : ui.gridSample))
                 && !text.includes('JIZURA') && !text.includes(it.src) && (!it.ae || !text.includes(it.ae))
                 && !text.includes('undefined') && !text.includes('{');
             }))"""), lang
@@ -181,8 +184,7 @@ def check():
         page.set_viewport_size({"width": 1280, "height": 760})
         # Use the page's actual sample plans and let drawing exceptions propagate.
         page.add_script_tag(path=str(ROOT / "scripts/selected.js"))
-        results = page.evaluate("""async () => {
-          await sheetsReady;
+        results = page.evaluate("""() => {
           const cv = document.createElement('canvas');
           cv.width = 224; cv.height = 126;
           const ctx = cv.getContext('2d');
@@ -191,14 +193,25 @@ def check():
           fonts.add(J.varFontCSS('mincho_bold', 100, 0.2));
           if (fonts.size !== 1 || ![...fonts][0].startsWith('700 100.00px "Arial"'))
             throw Error('Inconsistent typefaces');
-          if (sheets.length !== 2) throw Error('Expected only night and sunset');
           const originalDraw = VideoCut.drawFootage;
-          const frames = new Set();
+          const frames = new Map();
           let sources = [];
-          VideoCut.drawFootage = (env, image, x, y, w, h) => {
-            sources[env.cut.index] = sheets.indexOf(image);
-            if (env.plan.footage.group !== 'trans') frames.add([x, y, w, h].join(','));
-            originalDraw(env, image, x, y, w, h);
+          VideoCut.drawFootage = (env, image) => {
+            const index = env.cut.index;
+            if (!frames.has(index)) {
+              const {W, H} = env;
+              const reference = document.createElement('canvas');
+              reference.width = W; reference.height = H;
+              const ctx = reference.getContext('2d');
+              ctx.fillStyle = '#18181A';
+              ctx.fillRect(0, 0, W, H);
+              if (index === 1) ctx.setTransform(2, 0, 0, 2, -W / 2, -H / 2);
+              J.BG.dotGrid.draw({ctx, W, H, sc: VideoCut.palette, t: 1.1}, VideoCut.grid);
+              if (image.toDataURL() !== reference.toDataURL()) throw Error('Wrong grid framing');
+              frames.set(index, image);
+            }
+            sources[index] = frames.get(index) === image ? index : -1;
+            originalDraw(env, image);
           };
           let count = 0;
           for (const g of DATA.groups) {
@@ -236,7 +249,6 @@ def check():
                   if (glyphs) throw Error('Rendered text on footage');
                   if (sources.join(',') !== (g.id === 'trans' ? '0,1' : '0'))
                     throw Error('Wrong source order: ' + sources);
-                  if (frames.size !== 1) throw Error('Comparison frame drifted');
                 }
                 count++;
               } catch (e) { failures.push([g.id, item.key, e.message]); }
