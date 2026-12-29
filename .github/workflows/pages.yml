@@ -3,11 +3,6 @@ name: Check and deploy video-cut to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - 'web-ui/**'
-      - 'examples/extensions/**'
-      - 'viewer.html'
-      - '.github/workflows/pages.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:
