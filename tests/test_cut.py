@@ -127,3 +127,11 @@ class ExportTests(unittest.TestCase):
     def test_invalid_technique_does_not_silently_pick_another(self):
         self.cut("--technique", "enter/barcode", ok=False)
         self.assertFalse(self.out.exists())
+
+    def test_footage_demo_has_no_titles(self):
+        report = self.cut("--technique", "cam/push")
+        self.assertEqual(report["sources"], ["source.mp4"])
+        self.assertNotIn("titles", report)
+        self.assertFalse(report.get("cuts"))
+        self.assertEqual([shot["cam"] for shot in report["effects"]], ["push"] * 3)
+        self.assertGreater(sum(self.frame(0.4)) / (320 * 180), 90)

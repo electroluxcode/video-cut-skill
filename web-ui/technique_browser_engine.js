@@ -18319,11 +18319,12 @@ fx('hrSignalLoss', {
     }
     if (k < 0.78) {
       ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, cw, ch);
-      const fs = Math.max(10, Math.round(Math.min(cw, ch) * 0.035));
-      ctx.font = J.fontCSS('mono', fs); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = (I.step % 4 < 3) ? 0.85 : 0.3;
-      ctx.fillText('NO SIGNAL', cw * 0.06, ch * 0.08);
-      ctx.globalAlpha = 0.6; ctx.fillText('CH ' + String(3 + (s % 9)).padStart(2, '0'), cw * 0.06, ch * 0.08 + fs * 1.5);
+      // Keep signal loss free of station names and channel numbers.
+      ctx.globalAlpha = 0.32;
+      for (let i = 0; i < 12; i++) {
+        ctx.fillStyle = J.r(st, i, 4) > 0.5 ? '#999999' : '#444444';
+        ctx.fillRect(0, ch * J.r(st, i, 5), cw, 1 + ch * 0.018 * J.r(st, i, 6));
+      }
       return;
     }
     const q = (k - 0.78) / 0.22, oy = Math.round((1 - q) * ch * 0.5);

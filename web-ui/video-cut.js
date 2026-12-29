@@ -55,5 +55,38 @@
     return plan;
   }
 
-  window.VideoCut = {apply, palette, grid};
+  // The browser and exporter use the same camera, transition and post-effect passes.
+  // Only the source of the image differs (preview sheet vs. decoded video frame).
+  function prepareFootage(plan, group, key) {
+    plan.footage = {group, key};
+    plan.fx.koma = 0;
+    plan.fx.onTwos = false;
+    plan.fx.texture = 0;
+    J.CAMERA.fixedFrame ??= {get: () => ({})};
+    for (const cut of plan.cuts) {
+      cut.text = cut.lineText = '';
+      cut.words = [];
+      cut.bg = 'none';
+      cut.decor = [];
+      if (group !== 'cam') cut.cam = 'fixedFrame';
+    }
+    return plan;
+  }
+
+  function drawFootage(env, image, sx = 0, sy = 0, sw = image.width, sh = image.height) {
+    if (env.pass !== 'main') return;
+    const {ctx, W, H, plan} = env;
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, W, H);
+    if (plan.footage.group === 'fx' && plan.footage.key === 'chroma') {
+      const dt = env.lt - 0.04;
+      if (dt >= 0 && dt < 0.24) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.5 * (1 - dt / 0.24);
+        ctx.filter = 'sepia(1) saturate(5) hue-rotate(145deg)';
+        ctx.drawImage(image, sx, sy, sw, sh, W * 0.015, 0, W, H);
+      }
+    }
+  }
+
+  window.VideoCut = {apply, palette, grid, prepareFootage, drawFootage};
 })();

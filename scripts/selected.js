@@ -49,24 +49,8 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed}) 
   const previous = document.createElement('canvas');
   previous.width = width; previous.height = height;
   let current = -1;
-  if (group !== 'cam') {
-    J.CAMERA.fixedFrame = {get: () => ({})};
-    for (const cut of plan.cuts) cut.cam = 'fixedFrame';
-  }
-  renderer.drawCut = env => {
-    const {ctx, cut, W, H} = env;
-    if (env.pass !== 'main') return;
-    ctx.drawImage(cut.index === current ? image : previous, 0, 0, W, H);
-    if (group === 'fx' && key === 'chroma') {
-      const dt = env.lt - 0.04;
-      if (dt >= 0 && dt < 0.24) {
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.5 * (1 - dt / 0.24);
-        ctx.filter = 'sepia(1) saturate(5) hue-rotate(145deg)';
-        ctx.drawImage(image, W * 0.015, 0, W, H);
-      }
-    }
-  };
+  VideoCut.prepareFootage(plan, group, key);
+  renderer.drawCut = env => VideoCut.drawFootage(env, env.cut.index === current ? image : previous);
   window.renderFrame = (i, rgba) => {
     const t = i / fps;
     const index = J.cutAt(plan, t).index;

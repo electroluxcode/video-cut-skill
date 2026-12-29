@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory, TemporaryFile
 
 from . import media
-from .runtime_paths import ENGINE, WORKSPACE
+from .runtime_paths import ENGINE, ROOT, WORKSPACE
 
 TEXT = {".srt", ".vtt", ".txt", ".lrc", ".json"}
 STAMP = r"((?:\d+:)?\d{1,2}:\d{2}[.,]\d+)"
@@ -129,12 +129,16 @@ def edit(args):
         titles, inputs = inputs[0], []
     if titles and titles.suffix.lower() not in TEXT:
         raise ValueError("标题文件应为 SRT、VTT、LRC、TXT 或工程 JSON")
+    group = args.technique.split("/")[0] if args.technique else None
+    footage = group in {"cam", "fx", "trans"}
+    demo = footage and not inputs and not titles
+    if demo:
+        inputs = [ROOT / "examples/landscape/source.mp4"]
+    full_frame = bool(inputs) and footage
     if args.max_shots is not None and (args.max_shots < 1 or not inputs):
         raise ValueError("--max-shots 适用于视频输入，请指定正整数")
     if args.shot_seconds is not None and not (0.1 <= args.shot_seconds < math.inf):
         raise ValueError("--shot-seconds 至少为 0.1 秒")
-    group = args.technique.split("/")[0] if args.technique else None
-    full_frame = bool(inputs) and group in {"cam", "fx", "trans"}
     label = args.inputs[0].stem if args.inputs else args.technique.replace("/", "-")
     out = (args.output_dir or WORKSPACE / label).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -144,9 +148,10 @@ def edit(args):
             raise ValueError(f"已保留 {out / name}，请另选 --output-dir")
     sources = [media.probe(p) for p in inputs]
     limit = args.max_shots
-    if full_frame and group == "trans" and not limit:
+    if limit is None and (demo or (full_frame and group == "trans")):
         limit = 3
-    shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, limit)
+    shot_seconds = args.shot_seconds or (1.5 if demo else None)
+    shots = media.timeline(sources, not args.keep_silence, shot_seconds, limit)
     if full_frame and group == "trans" and len(shots) < 2:
         raise ValueError("转场至少需要两个镜头，请提供两个片段或含明显切点的视频")
     aspect = args.aspect or ("9:16" if sources and sources[0]["height"] > sources[0]["width"] else "16:9")
