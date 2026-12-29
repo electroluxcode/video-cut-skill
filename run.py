@@ -19,7 +19,7 @@ def main():
     edit.add_argument("--shot-seconds", type=float, help="识别画面切换，限制每镜保留秒数")
     edit.add_argument("--max-shots", type=int, help="从视频中按时间顺序均匀选取，最多保留指定镜数")
     edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
-    edit.add_argument("--technique", metavar="GROUP/KEY", help="按手法浏览器中的编号剪辑，如 decor/barcode")
+    edit.add_argument("--technique", metavar="GROUP/KEY", help="按剪辑技巧库中的编号剪辑，如 decor/barcode")
     edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
     edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
     edit.add_argument("--webp", action="store_true", help="同时导出动态 WebP 预览")
@@ -29,7 +29,7 @@ def main():
     search.add_argument("query", nargs="?", default="")
     search.add_argument("--json", action="store_true", help="输出所有匹配项")
     search.add_argument("--limit", type=int, default=15)
-    view = commands.add_parser("preview", help="打开手法浏览器")
+    view = commands.add_parser("preview", help="打开剪辑技巧库")
     view.add_argument("--query")
     view.add_argument("--technique", metavar="GROUP/KEY", help="直接打开单项详情")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
@@ -50,7 +50,7 @@ def main():
     try:
         if getattr(args, "technique", None) and not any(
                 args.technique == f"{g['id']}/{it['key']}" for g in groups for it in g["items"]):
-            parser.error("未知手法，请使用手法浏览器中的 GROUP/KEY")
+            parser.error("未知手法，请使用剪辑技巧库中的 GROUP/KEY")
         if args.command in {"preview", "cut"}:
             args.options = techniques.read_options(args)
         if args.command == "cut":

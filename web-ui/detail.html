@@ -116,7 +116,7 @@ function localize() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   el('#lang').value = lang;
   el('#lang').setAttribute('aria-label', ui.language);
-  el('#library').textContent = '← ' + ui.back;
+  el('#library').textContent = '← ' + ui.title;
   el('#library').href = 'index.html?' + new URLSearchParams({lang, ...g && {g:g.id}});
   el('nav .logo').href = 'index.html?lang=' + lang;
   if (!plan) {

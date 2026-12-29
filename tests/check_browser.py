@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+LIBRARY_NAMES = {"zh": "剪辑技巧库", "en": "Editing Techniques", "ja": "編集テクニック集"}
 
 
 def check_tag_sizes(page):
@@ -111,6 +112,7 @@ def check_filters(page):
         side.locator(f'[data-section="{section}"]').click()
         for lang, label in (("en", "Toggle animation"), ("ja", "アニメーション切り替え"), ("zh", "动画开关按钮")):
             page.select_option("#lang", lang)
+            assert page.title() == f"video-cut · {LIBRARY_NAMES[lang]}"
             switch.hover()
             assert tip.inner_text() == label
             rect = tip.bounding_box()
@@ -202,6 +204,7 @@ def check_detail(page):
             prompt = page.evaluate("window.copied")
             assert prompt.endswith(page.url) and f"--technique {group}/{key}" in prompt
             assert notice.is_visible() and notice.inner_text() == page.evaluate("ui.promptCopied")
+            assert page.locator("#library").inner_text() == f"← {LIBRARY_NAMES[code]}"
             assert f"lang={code}" in page.locator("#library").get_attribute("href")
             path, line = page.locator("#source code").inner_text().split(":")
             assert key in (ROOT / path).read_text("utf8").splitlines()[int(line)-1]

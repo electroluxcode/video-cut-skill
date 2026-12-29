@@ -1,6 +1,6 @@
 const LOCALES = {
   "zh": {
-    "title": "手法浏览器",
+    "title": "剪辑技巧库",
     "language": "语言",
     "search": "搜索名称、编号或说明…",
     "animationToggle": "动画开关按钮",
@@ -85,7 +85,6 @@ const LOCALES = {
     "text": "文字",
     "preview": "效果预览",
     "source": "实现源码",
-    "back": "手法库",
     "play": "播放",
     "pause": "暂停",
     "scrub": "预览进度",
@@ -137,7 +136,7 @@ const LOCALES = {
     }
   },
   "en": {
-    "title": "Technique browser",
+    "title": "Editing Techniques",
     "language": "Language",
     "search": "Search by name, key or description…",
     "animationToggle": "Toggle animation",
@@ -224,7 +223,6 @@ const LOCALES = {
     "text": "Text",
     "preview": "Preview",
     "source": "Source",
-    "back": "Library",
     "play": "Play",
     "pause": "Pause",
     "scrub": "Preview position",
@@ -276,7 +274,7 @@ const LOCALES = {
     }
   },
   "ja": {
-    "title": "手法ブラウザー",
+    "title": "編集テクニック集",
     "language": "言語",
     "search": "名前・キー・説明で検索…",
     "animationToggle": "アニメーション切り替え",
@@ -361,7 +359,6 @@ const LOCALES = {
     "text": "文字",
     "preview": "プレビュー",
     "source": "実装箇所",
-    "back": "手法一覧",
     "play": "再生",
     "pause": "一時停止",
     "scrub": "再生位置",
