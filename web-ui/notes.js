@@ -275,24 +275,64 @@ const NOTES = {
     "center": ["将文字作为一行整体居中排布", "Center the text on a single line", "文字を一行で中央に配置する"],
     "mixed": ["在同一版面混排不同字号", "Combine different type sizes in one layout", "異なる文字サイズを一つの画面に組む"],
     "vcols": ["将文字按竖向分栏排列", "Set the text in vertical columns", "文字を縦の列に組む"],
-    "tile": ["重复排列文字以铺满画面", "Repeat text in tiles across the frame", "文字を敷き詰める"]
+    "tile": ["重复排列文字以铺满画面", "Repeat text in tiles across the frame", "文字を敷き詰める"],
+    "marquee": ["将文字放进连续滚动的横带", "Run the text across a scrolling banner", "流れる帯の中に文字を組む"],
+    "scatter": ["把单字分散在不同位置，错开高度和角度", "Scatter letters at varied heights and angles", "文字ごとに位置と角度をずらして散らす"],
+    "ring": ["让文字沿圆周排列", "Arrange the lettering around a circle", "円周に沿って文字を置く"],
+    "wave": ["沿起伏的波形排列字符", "Place characters along a wave", "波に沿って文字を並べる"],
+    "huge": ["把文字放大到超出画框，裁去部分笔画", "Crop oversized lettering at the frame edges", "画面からはみ出す大きさで組む"],
+    "condensed": ["横向压窄文字，形成瘦长字形", "Narrow the lettering horizontally", "横幅を縮めて縦長の文字にする"],
+    "diag": ["将文字排在倾斜的带状区域", "Set the text on a diagonal band", "斜めの帯に文字を組む"]
   },
   "enter": {
     "cut": ["文字直接出现，不做渐入或位移", "Show text immediately without a fade or slide", "文字をすぐに表示する"],
     "riseMask": ["文字从下方向上移动，越过遮罩边缘逐渐显现", "Reveal the text as it rises past a mask", "マスクの下から文字をせり上げる"],
-    "type": ["按顺序逐字显示文本", "Reveal characters in typing order", "文字を順番に打ち出す"]
+    "type": ["按顺序逐字显示文本", "Reveal characters in typing order", "文字を順番に打ち出す"],
+    "assemble": ["将散开的字形碎片拼成完整文字", "Assemble scattered pieces into letters", "散った破片を集めて文字にする"],
+    "slice": ["水平切片从左右错位的位置滑回对齐", "Align offset horizontal slices of each letter", "左右にずれた横帯を揃える"],
+    "pop": ["字符逐个弹出并回落到正常大小", "Pop letters into place in sequence", "文字を順番に弾ませて出す"],
+    "drop": ["逐字从上方落入画面", "Drop characters in from above", "上から一文字ずつ落とす"],
+    "stretch": ["把横向拉长的字形收回正常宽度", "Compress stretched glyphs back to normal width", "横に伸びた文字を元の幅に戻す"],
+    "wipe": ["横向移动的遮罩边缘逐步露出文字", "Uncover the text with a horizontal wipe", "横向きのマスクで文字を出す"],
+    "blur": ["从透明虚化逐渐变得清晰", "Fade blurred text into focus", "ぼけた文字を鮮明にする"],
+    "spin": ["字符旋转到各自的落点", "Spin individual characters into place", "文字を回転させて配置する"],
+    "flicker": ["文字断续闪现后稳定显示", "Flicker the letters into view", "点滅しながら文字を出す"],
+    "scramble": ["先闪现随机字符，再还原原文", "Resolve random characters into the supplied text", "ランダムな文字から原文に戻す"],
+    "zoom": ["放大虚化的文字逐渐缩小并合焦", "Shrink blurred oversized text into focus", "大きくぼけた文字を縮めてピントを合わせる"],
+    "dropMask": ["从上方滑入，越过遮罩后显现", "Reveal text as it descends through a mask", "マスクの上から文字を下ろす"]
   },
   "hold": {
-    "still": ["文字停留期间不叠加额外的字形运动", "Add no lettering motion during the hold", "表示中の文字に追加の動きを付けない"]
+    "still": ["文字停留期间不叠加额外的字形运动", "Add no lettering motion during the hold", "表示中の文字に追加の動きを付けない"],
+    "jitter": ["文字在原位持续小幅随机抖动", "Jitter text around its resting position", "その場で文字を小刻みに揺らす"],
+    "drift": ["让文字在停留期间缓慢横移", "Drift the text sideways during the hold", "表示中に文字をゆっくり横へ流す"],
+    "breathe": ["周期性改变字号和字距", "Pulse the type size and tracking together", "文字サイズと字間を周期的に変える"],
+    "wave": ["相邻字符依次上下起伏", "Ripple the characters up and down in sequence", "文字を順番に上下させて波を作る"],
+    "glitchtick": ["文字的横向切片间歇错位", "Offset thin horizontal slices intermittently", "細い横帯を断続的にずらす"],
+    "trackBreathe": ["保持居中，循环拉开和收紧字距", "Expand and contract letter spacing around the center", "中心を保ったまま字間を広げて戻す"]
   },
   "exit": {
-    "cut": ["到达结束点时直接移除文字", "Remove the text immediately at the end", "終了時に文字を瞬時に消す"]
+    "cut": ["到达结束点时直接移除文字", "Remove the text immediately at the end", "終了時に文字を瞬時に消す"],
+    "explode": ["字形碎片从原位向四周炸开", "Burst glyph fragments outward", "字形の破片を外へ弾き飛ばす"],
+    "fall": ["字形破碎后向下坠落", "Crumble the lettering into falling pieces", "文字を崩して下に落とす"],
+    "drift": ["文字分解为碎片，向外飘散消失", "Disperse the text into drifting pieces", "文字を分解して漂わせながら消す"],
+    "slice": ["字形分成横条，向相反方向错开退场", "Pull alternating slices apart horizontally", "横帯を交互に逆方向へ飛ばす"],
+    "wipe": ["遮罩横向扫过，逐步擦去文字", "Wipe the text away horizontally", "横から文字を拭き消す"],
+    "shrink": ["缩小文字并淡出", "Shrink the text while fading it out", "文字を縮めながら薄くする"],
+    "blur": ["逐渐模糊文字并降低不透明度", "Blur the lettering as it fades away", "文字をぼかしながら消す"],
+    "stretch": ["退场时横向拉长文字", "Stretch the text sideways as it exits", "横に引き伸ばして消す"],
+    "sinkMask": ["文字向下沉入遮罩", "Sink text below a mask", "文字をマスクの下へ沈める"],
+    "riseOut": ["文字向上移出遮罩", "Lift the text out through a mask", "文字をマスクの上へ送る"]
   },
   "decor": {
-    "barcode": ["在文字附近加入条码图形", "Place a barcode graphic near the text", "文字の近くにバーコードを添える"]
+    "barcode": ["在文字附近加入条码图形", "Place a barcode graphic near the text", "文字の近くにバーコードを添える"],
+    "waveform": ["添加装饰性波形，不读取真实音轨", "Add a decorative waveform without sampling audio", "音声を解析せず飾りの波形を添える"]
   },
   "treat": {
-    "none": ["保留原字形，不加额外的文字处理", "Keep the glyphs free of extra treatments", "字形に追加加工をしない"]
+    "none": ["保留原字形，不加额外的文字处理", "Keep the glyphs free of extra treatments", "字形に追加加工をしない"],
+    "outline": ["只保留字形轮廓线", "Draw the outline of each glyph", "文字を輪郭線で描く"],
+    "longShadow": ["沿字形边缘延伸出长投影", "Extrude long shadows from the glyphs", "字形に長い影を伸ばす"],
+    "hardShadow": ["在文字后叠加错位的硬边阴影", "Offset a hard-edged shadow behind the text", "文字の背後に硬い影をずらして重ねる"],
+    "softShadow": ["在文字后添加柔边阴影", "Add a soft-edged text shadow", "文字の背後にぼかした影を加える"]
   },
   "bg": {
     "none": ["保留深色点阵底，不再叠加图案", "Keep the dark grid without an extra motif", "暗いドット背景に追加の模様を重ねない"],

@@ -25,16 +25,18 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 
 ## 执行卡片复制的指令
 
-收到带 `--technique 分组/编号` 的提示词时，直接运行 `python run.py cut`，原样传入该参数。按上下文选取输入和用户指定的文案，保留完整编号，不能只按名称猜测。末行的效果预览链接仅供核对，不作为输入素材。即使链接无法打开，也按手法编号执行。不要把整段自然语言作为命令执行。
+收到带 `--technique 分组/编号` 的提示词时，直接运行 `python run.py cut`，原样传入该参数及同一行的剪辑选项。按上下文选取输入和用户指定的文案，保留完整编号，不能只按名称猜测。源码位置相对于 Skill 根目录，供核对具体实现。不要把源码位置或末行的详情链接当成输入素材。即使链接无法打开，也按手法编号执行。不要把整段自然语言作为命令执行。
 
 - 有视频时，把视频路径作为输入。已有字幕或标题工程用 `--titles` 传入。用户只提供了文案时，将它写入 UTF-8 文本文件后使用。
 - 只有文字或字幕时，将文件作为输入。没有素材时直接运行 `python run.py cut --technique decor/barcode`，把示例编号换成用户选择的编号。文字类默认样字为 `video-cut`。
-- `cam`、`fx` 和 `trans` 直接作用于画面。没有提供素材时，运镜和特效统一使用无字深色点阵背景，转场从点阵全景切到两倍近景。除非用户明确指定标题或字幕，不给这三类手法叠字。用户提供视频时，转场在相邻镜头之间生效，默认检测并保留最多三镜。若找不到第二镜，说明需要另一个切点或片段。其他组作用于文字或文字周围的图形。
-- 用 `timeline.json` 的 `technique` 核对编号，用 `cuts` 或 `effects` 核对实际时间和手法，交付 `edit.mp4` 与时间线。
+- `cam`、`fx` 和 `trans` 直接作用于画面。没有提供素材时，运镜和特效统一使用深色点阵上的无字雪山，转场从雪山切到红日灯塔。除非用户明确指定标题或字幕，不给这三类手法叠字。用户提供视频时，转场在相邻镜头之间生效，默认检测并保留最多三镜。若找不到第二镜，说明需要另一个切点或片段。其他组作用于文字或文字周围的图形。
+- 可传入运镜倍率 `--motion-gain`、特效混合百分比 `--mix`、转场秒数 `--transition-seconds`、圆形或墨迹中心百分比 `--center-x` 和 `--center-y`、文字缩放百分比 `--text-scale` 和六位十六进制主色 `--text-color`。详情页的预览倍速不改变成片速度。未指定参数时，对真实视频使用原始运镜和转场参数。
+- 仅预览单项时运行 `python run.py preview --technique trans/irisOpen --lang zh`，替换为所选编号并带上已指定的剪辑参数。加 `--no-open` 可只返回详情地址。
+- 用 `timeline.json` 的 `technique` 核对编号，检查 `options` 中的自定义参数，用 `cuts` 或 `effects` 核对实际时间和手法，交付 `edit.mp4` 与时间线。
 
 ## 指定手法
 
-参考[单镜标题](examples/landscape/title.json)和[三镜工程](examples/signal/project.json)。用 `python run.py techniques riseMask --group enter --json` 查 key。同名手法按组区分。检索和预览可加 `--lang zh`、`--lang en` 或 `--lang ja`，指定手法名称和说明的语言。工程的 `lyrics` 支持 LRC 时间码，`overrides` 从第 0 行起指定布局、入场、保持、退场和转场。设置 `single` 为 true 可避免一行拆成多镜。将工程作为 `--titles` 时叠在视频上，单独输入时始终使用深色点阵背景和黄色文字，转场和字幕空档也保持同一底色。
+参考[单镜标题](examples/landscape/title.json)和[三镜工程](examples/signal/project.json)。用 `python run.py techniques riseMask --group enter --json` 查 key。同名手法按组区分。检索和预览可加 `--lang zh`、`--lang en` 或 `--lang ja`，指定手法名称和说明的语言。工程的 `lyrics` 支持 LRC 时间码，`overrides` 从第 0 行起指定布局、入场、保持、退场和转场。设置 `single` 为 true 可避免一行拆成多镜。将工程作为 `--titles` 时叠在视频上，单独输入时默认使用深色点阵背景和黄色文字，转场和字幕空档也保持同一底色。
 
 ## 核对交付
 
