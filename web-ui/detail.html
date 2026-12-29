@@ -47,7 +47,15 @@
   #fields label { display:flex; align-items:center; gap:9px; font-size:13px; }
   #fields output { min-width:48px; text-align:right; color:var(--ink); }
   #fields input[type=color] { padding:0; background:transparent; height:26px; border:none; cursor:pointer; }
-  #fields select { padding:5px 12px; }
+  #fields select { min-width:0; max-width:56%; padding:5px 12px; text-overflow:ellipsis; }
+  #fields label { min-width:0; }
+  #fields span { max-width:48%; overflow-wrap:anywhere; line-height:1.35; }
+  #fields input[type=checkbox] { flex:none; margin-left:auto; width:17px; height:17px; }
+  #fields input[type=number] { cursor:text; max-width:120px; margin-left:auto; padding:5px 8px;
+    border:1px solid #414144; border-radius:8px; color:inherit; background:#202023; }
+  #fields input[type=range] { width:0; }
+  #fields output { min-width:40px; overflow-wrap:anywhere; }
+  #fields input[type=color] { max-width:60px; margin-left:auto; }
   #reset { padding:6px 14px; }
   @media(max-width:620px) {
     nav>div,main { padding:0 14px; }
@@ -105,6 +113,9 @@
 <script src="extensions.js"></script>
 <script src="sources.js"></script>
 <script src="controls.js"></script>
+<script src="parameters.js"></script>
+<script src="parameter-labels.js"></script>
+<script src="parameter-panel.js"></script>
 <script src="preview.js"></script>
 <script>
 const el = selector => document.querySelector(selector);
@@ -118,64 +129,25 @@ let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let elapsed = 0, last = null, raf;
 const settings = {};
 const fields = {};
-function controls() {
-  const kind = textGroups.includes(g.id) ? 'text' : g.id;
-  for (const [key, spec] of Object.entries(CONTROLS)) {
-    if (!spec.for.includes(kind) && !spec.for.includes(g.id + '/' + it.key)) continue;
-    const cut = plan.cuts.at(-1);
-    const initial = spec.value ?? (key === 'motion-gain' ? VideoCut.demoGain(it.key) :
-      Math.round(cut.transP[key.at(-1)] * 100));
-    const input = document.createElement('input');
-    input.type = spec.type || 'range';
-    if (input.type === 'range') Object.assign(input, {min:spec.min, max:spec.max, step:spec.step});
-    addField(key, input, initial, spec.unit || '');
-  }
-  const rate = document.createElement('select');
-  for (const n of [0.25,0.5,0.75,1,1.5,2]) rate.add(new Option(n + '×', n));
-  addField('rate', rate, 1, '');
-}
-function addField(key, input, initial, unit) {
-  const label = document.createElement('label'), title = document.createElement('span');
-  const output = document.createElement('output');
-  input.id = key;
-  label.append(title, input);
-  if (key !== 'rate') label.append(output);
-  el('#fields').append(label);
-  const color = input.type === 'color';
-  function set(value) {
-    input.value = color ? '#' + value : value;
-    output.textContent = input.value + unit;
-  }
-  fields[key] = {title, reset: () => set(initial)};
-  const raw = params.get(key);
-  const valid = color ? /^[a-f\d]{6}$/i.test(raw) : key === 'rate'
-    ? [...input.options].some(o => o.value === raw)
-    : !!raw && Number(raw) >= Number(input.min) && Number(raw) <= Number(input.max);
-  set(valid ? raw : initial);
-  function read() {
-    const value = color ? input.value.slice(1) : Number(input.value);
-    if (key === 'rate' && value === 1) delete settings[key];
-    else settings[key] = value;
-    output.textContent = input.value + unit;
-  }
-  if (valid) read();
-  input.oninput = () => { read(); refresh(false); };
-  input.onchange = syncLink;
-}
 function syncLink() {
   const url = detailURL(g, it, settings);
   if (location.href !== url) history.replaceState(null, '', url);
 }
 function refresh(commit = true) {
   planCache.clear();
-  plan = planFor(g.id, it.key);
+  plan = planFor(g.id, it.key, settings.seed);
   if ('transition-seconds' in settings) {
     // Leave room for the complete incoming shot even at the longest setting.
     const cut = plan.cuts.at(-1);
     cut.dur = 2.6;
     cut.end = plan.duration = cut.start + cut.dur;
   }
-  VideoCut.tune(plan, settings);
+  if (g.id === 'fx' && ('fx-start' in settings || 'fx-duration' in settings)) {
+    const c = plan.cuts[0], e = plan.events[0];
+    c.dur = c.end = plan.duration = Math.max(c.dur,
+      (settings['fx-start'] ?? e.t) + (settings['fx-duration'] ?? e.dur) + 0.25);
+  }
+  VideoCut.tune(plan, settings, g.id + '/' + it.key);
   seek.max = Math.round(cycleSeconds(plan, g.id) * 1000);
   elapsed = Math.min(elapsed, Number(seek.max) - 1);
   // Avoid throttling history updates while dragging. Copy actions read live settings.
@@ -215,7 +187,7 @@ function localize() {
   el('#group').textContent = ui.groups[g.id];
   el('#id').textContent = g.id + '/' + it.key;
   el('#description').textContent = description(g, it);
-  for (const [key, field] of Object.entries(fields)) field.title.textContent = ui.controls[key];
+  for (const field of Object.values(fields)) field.localize();
   el('#reset').textContent = ui.controls.reset;
   el('#settings').setAttribute('aria-label', ui.controls.settings);
   updateNote();
@@ -260,11 +232,6 @@ el('#lang').onchange = e => {
 if (plan) controls();
 localize();
 if (plan) {
-  el('#reset').onclick = () => {
-    for (const key of Object.keys(settings)) delete settings[key];
-    for (const field of Object.values(fields)) field.reset();
-    refresh();
-  };
   refresh();
   play.onclick = canvas.onclick = () => setPlaying(!playing);
   seek.oninput = () => {

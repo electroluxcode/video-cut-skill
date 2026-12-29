@@ -33,7 +33,8 @@ function detailURL(g, it, settings = {}) {
 
 function promptText(g, it, settings = {}) {
   const flags = Object.entries(settings).filter(([key]) => key !== 'rate')
-    .map(([key, value]) => ' --' + key + ' ' + value).join('');
+    .map(([key, value]) => key.startsWith('param-') ? ' --param ' + key.slice(6) + '=' + value :
+      ' --' + key + ' ' + value).join('');
   const intro = ui.prompt.replace('{group}', ui.groups[g.id]).replace('{name}', nameOf(g, it));
   const input = textGroups.includes(g.id) ? ui.textInput : g.id === 'trans' ? ui.transInput : ui.shotInput;
   return [
@@ -77,14 +78,14 @@ const sceneR = HAS_ENGINE ? new J.Renderer() : null;
 if (sceneR) sceneR.drawCut = VideoCut.drawGridShot;
 const planCache = new Map();
 function projectFor() { return { aspect: '16:9', previewText: 'video-cut', fx: {} }; }
-function planFor(g, k) {
+function planFor(g, k, techniqueSeed) {
   if (!HAS_ENGINE) return null;
   const id = g + '|' + k;
   if (planCache.has(id)) return planCache.get(id);
   let plan = null;
   try {
     J.setLang('en');
-    const sample = J.previewPlan(projectFor(), g, k);
+    const sample = J.previewPlan({...projectFor(), techniqueSeed}, g, k);
     plan = textGroups.includes(g) ? VideoCut.apply(sample, {group: g}) : VideoCut.prepareFootage(sample, g, k, true);
   } catch (e) { console.warn(g, k, e); }
   if (planCache.size > 900) planCache.delete(planCache.keys().next().value);
@@ -93,6 +94,7 @@ function planFor(g, k) {
 }
 const quickCameras = new Set(['barrelRoll','focusIn','knTiltKick','knRushIn','whipIn','kzSkidStop','bounce','jelly','kzKnockback','tzItalicSet']);
 function cycleSeconds(plan, group) {
+  if (plan.timed) return plan.duration;
   const cut = plan.cuts.at(-1);
   if (group === 'trans') return cut.transDur + 1.55;
   if (group === 'cam') return quickCameras.has(cut.cam) ? 1.65 : cut.dur;
@@ -104,6 +106,7 @@ function previewTime(plan, g, now) {
   const freeze = {hrStaticCut: 1.55, hrBlink: 0.60, dipToBlack: 0.44, dipToWhite: 0.44}[c.trans] ?? 0.85;
   const span = cycleSeconds(plan, g);
   const u = anim ? (now / 1000) % span : ({trans: freeze, exit: 0.45}[g] ?? 1.1);
+  if (plan.timed) return u;
   if (g === 'enter') return c.start + (u / span) * Math.max(0.3, c.inDur);
   if (g === 'exit') { const od = Math.max(0.3, c.outDur || 0.5); return c.end - od + (u / span) * od; }
   if (g === 'trans') {
@@ -130,7 +133,7 @@ function previewTime(plan, g, now) {
 function drawThumb(ctx, plan, g, now) {
   const renderer = plan.footage ? sceneR : previewR;
   renderer.frame(ctx, plan, previewTime(plan, g, now), {
-    scale: ctx.canvas.width / plan.W, fast: !plan.footage, noHud: true, noPost: g !== 'fx', noGhost: true
+    scale: ctx.canvas.width / plan.W, fast: !plan.footage, noHud: true, noPost: g !== 'fx' && !plan.post, noGhost: !plan.ghost
   });
   VideoCut.mixOriginal(ctx, plan);
 }

@@ -24,6 +24,14 @@ def check():
         })""")
         for g,key,time,values in [
             ("cam", "push", 1850, {"motion-gain": 4.5}),
+            ("cam", "orbitDrift", 1470, {"param-dir": "-1", "param-sp": 1.53, "param-a0": 2.3, "motion": 0.41}),
+            ("trans", "knStripSlam", 1150, {"param-n": 5, "param-rev": True, "param-up": True}),
+            ("trans", "wipe", 1120, {"param-dir": "R"}),
+            ("layout", "center", 870, {"param-track": 0.06, "param-under": True, "param-sx": "0.78"}),
+            ("decor", "barcode", 900, {"param-right": True, "param-seed": 612}),
+            ("bg", "dotGrid", 930, {"param-sp": 0.06, "param-plus": False}),
+            ("fx", "zoom", 520, {"fx-duration": 1.1, "fx-amp": 0.38, "fx-start": 0.42}),
+            ("enter", "riseMask", 255, {"in-seconds": 1.5, "stagger": 0.015, "tracking": 0.1}),
             ("fx", "invert", 620, {"mix": 30}),
             ("trans", "irisOpen", 1170, {"center-x": 23, "center-y": 74, "transition-seconds": 1.4}),
             ("layout", "center", 520, {"text-scale": 64,"text-color": "00ff99"})
@@ -35,16 +43,23 @@ def check():
             screenshot = lambda: page.evaluate("canvas.toDataURL()")
             original = before = screenshot()
             for name, value in values.items():
-                if name == "text-color":
+                control = page.locator('[id="' + name + '"]')
+                if type(value) is bool:
+                    control.set_checked(value)
+                elif isinstance(value,str) and name != "text-color":
+                    control.select_option(value)
+                elif name == "text-color":
                     page.locator("#"+name).evaluate("""(input, color) => {
                         input.value = '#' + color; input.dispatchEvent(new Event('input')); input.dispatchEvent(new Event('change'));
                     }""", value)
                 else:
-                    page.locator("#"+name).fill(str(value))
+                    control.fill(str(value))
+                    control.blur()
                 after = screenshot()
-                assert before != after, name
+                assert before != after, (g,key,name, page.url)
                 before = after
-                assert f"{name}={value}" in page.url, page.url
+                token = str(value).lower() if type(value) is bool else str(value)
+                assert f"{name}={token}" in page.url, page.url
             page.select_option("#rate", "0.5")
             page.select_option("#lang", "en")
             page.locator("#link").click()
@@ -64,19 +79,35 @@ def check():
             page.locator("#reset").click()
             assert "rate=" not in page.url and screenshot() == original
             assert not page.evaluate("Object.keys(settings).length")
-            target = Path(tmp) / g
+            target = Path(tmp) / (g + key + next(iter(values)))
             subprocess.run([sys.executable, str(ROOT / "run.py"), "cut", *command, "--size", "180",
                             "-o", target], check=True, capture_output=True)
             report = json.loads((target / "timeline.json").read_text("utf8"))
             assert report["options"] == values and report["technique"] == f"{g}/{key}"
-            if g == "trans":
+            if "transition-seconds" in values:
                 assert report["effects"][1]["transitionSeconds"] == 1.4
-            if g == "layout":
+            if "text-color" in values:
                 data = subprocess.check_output(["ffmpeg", "-v", "error", "-ss", "1", "-i", str(target/"edit.mp4"),
                     "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
                 assert sum(green > 180 and red < 90 and blue > 90 for red,green,blue
                            in zip(data[::3],data[1::3],data[2::3])) > 50
             print(g, key, values, "OK")
+        page.goto(URL + "?g=layout&key=center&seed=42&decoration=0.9&glitch=1&chroma=0.7")
+        assert page.evaluate("plan.ghost && plan.post && plan.events.length && plan.cuts[0].decor.length")
+        page.locator("#copy").click()
+        prompt = page.evaluate("window.copied")
+        for token in ["--seed 42", "--decoration 0.9", "--glitch 1", "--chroma 0.7"]:
+            assert token in prompt
+        page.goto(URL + "?g=cam&key=orbitDrift&param-dir=oops&param-sp=foo&param-a0=99&param-evil=1")
+        assert page.evaluate("Object.keys(settings).length") == 0
+        page.locator("#seed").fill("0")
+        page.locator("#seed").blur()
+        page.select_option("#param-dir", "-1")
+        page.locator("#copy").click()
+        prompt = page.evaluate("window.copied")
+        assert "--seed 0" in prompt and "--param dir=-1" in prompt and "evil" not in prompt
+        page.reload()
+        assert page.evaluate("settings.seed === 0 && plan.cuts[0].camP.dir === -1")
         page.goto(URL + "?g=cam&key=push&mix=0&motion-gain=Infinity&rate=-2&text-color=xx")
         assert not page.evaluate("Object.keys(settings).length")
         assert not errors, errors
