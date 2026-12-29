@@ -6,7 +6,7 @@
   J.faceOf = () => face;
   J.varFontCSS = J.fontCSS;
 
-  const palette = J.STYLES.caution.schemes[2];
+  const palette = J.PALETTE;
   const grid = {seed: 784117227, sp: 0.0462267, k: 0.2662854, plus: true};
 
   // Keep each background technique visible as a motif over the same dark grid.
@@ -27,11 +27,7 @@
   function apply(plan, {overlay = false, group} = {}) {
     if (group) plan.lang = 'en';
     if (!overlay) {
-      const scheme = {...palette};
-      if (group && plan.styleKey !== 'caution') {
-        scheme.accent = J.fitContrast(plan.style.schemes[0].accent, scheme.bg, 2.4);
-      }
-      plan.style.schemes = [scheme];
+      plan.graphics.schemes = [{...palette}];
       plan.keyBg = null;
       plan.fx.texture = 0;
     }

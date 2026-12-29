@@ -5,7 +5,7 @@ from .runtime_paths import BROWSER
 
 
 def preview(args):
-    params = {"g": args.group, "q": args.query, "t": args.tag, "s": args.style}
+    params = {"g": args.group, "q": args.query, "t": args.tag}
     query = urlencode({k: v for k, v in params.items() if v})
     url = BROWSER.as_uri() + ("?" + query if query else "")
     print(url)

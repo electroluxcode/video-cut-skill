@@ -84,7 +84,8 @@ class ExportTests(unittest.TestCase):
 
     def test_motion_only_and_overwrite_protection(self):
         (self.work / "短片.lrc").write_text("[00:00.00]回声\n[00:00.80]散去", encoding="utf8")
-        report = self.cut("短片.lrc", "--aspect", "9:16", "--seed", "0", "--style", "paper")
+        report = self.cut("短片.lrc", "--aspect", "9:16", "--seed", "0")
+        self.assertNotIn("style", report)
         self.assertEqual({c["bg"] for c in report["cuts"]}, {"dotGrid"})
         self.assertLess(sum(self.frame(0.5)) / (180 * 320), 64)
         file = self.out / "edit.mp4"

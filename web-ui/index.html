@@ -126,7 +126,6 @@
       <button class="pill mood" data-t="emotional">感性</button>
       <button class="pill mood" data-t="horror">恐怖</button>
       <span class="sep"></span>
-      <label class="toggle" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)">风格 <select id="styleSel"></select></label>
       <button class="pill mood on" id="animBtn" style="min-width:64px">动画 <span class="n" id="animState">ON</span></button>
       <span id="count"></span>
     </div>
@@ -145,15 +144,14 @@ const TAG_ZH = {"glitch":"故障","calm":"柔和","pop":"波普","graphic":"图�
 const HAS_ENGINE = typeof window !== 'undefined' && window.J && window.J.previewPlan && window.J.Renderer && window.VideoCut;
 const PAGE_SIZE = 60;
 let cur = DATA.groups[0].id, q = '', tags = new Set(), page = 1;
-let style = 'caution', anim = true;
+let anim = true;
 
-/* ---------- URL state (?g=&page=&q=&t=&s=&a=) ---------- */
+/* ---------- URL state (?g=&page=&q=&t=&lang=&a=) ---------- */
 function readURL() {
   const p = new URLSearchParams(location.search);
   if (DATA.groups.some(g => g.id === p.get('g'))) cur = p.get('g');
   if (p.get('q')) q = p.get('q');
   if (p.get('t')) p.get('t').split(',').filter(t => TAG_ZH[t]).forEach(t => tags.add(t));
-  if (p.get('s') && (!HAS_ENGINE || window.J.STYLE_ORDER.includes(p.get('s')))) style = p.get('s');
   if (p.get('a') === '0') anim = false;
   page = Math.max(1, parseInt(p.get('page'), 10) || 1);
 }
@@ -163,7 +161,6 @@ function writeURL() {
   if (page > 1) p.set('page', page);
   if (q.trim()) p.set('q', q.trim());
   if (tags.size) p.set('t', [...tags].join(','));
-  if (style !== 'caution') p.set('s', style);
   if (!anim) p.set('a', '0');
   const qs = p.toString();
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
@@ -176,10 +173,10 @@ const live = new Set();
 let previewRaf = 0, previewLast = 0;
 const THUMB_W = 448, THUMB_H = 252;
 
-function projectFor() { return { style, aspect: '16:9', previewText: 'video-cut', fx: {} }; }
+function projectFor() { return { aspect: '16:9', previewText: 'video-cut', fx: {} }; }
 function planFor(g, k) {
   if (!HAS_ENGINE) return null;
-  const id = style + '|' + g + '|' + k;
+  const id = g + '|' + k;
   if (planCache.has(id)) return planCache.get(id);
   let plan = null;
   try {
@@ -365,19 +362,7 @@ document.querySelectorAll('.pill.mood').forEach(b => {
     page = 1; render();
   };
 });
-const styleSel = document.getElementById('styleSel');
-if (HAS_ENGINE) {
-  for (const k of window.J.STYLE_ORDER) {
-    const o = document.createElement('option');
-    o.value = k; o.textContent = k + ' · ' + window.J.STYLES[k].name;
-    styleSel.appendChild(o);
-  }
-  styleSel.value = style;
-  styleSel.onchange = () => { style = styleSel.value; planCache.clear(); page = 1; render(); };
-} else {
-  styleSel.disabled = true;
-  document.getElementById('noengine').style.display = 'block';
-}
+if (!HAS_ENGINE) document.getElementById('noengine').style.display = 'block';
 const animBtn = document.getElementById('animBtn');
 if (!anim) { animBtn.classList.remove('on'); document.getElementById('animState').textContent = 'OFF'; }
 animBtn.onclick = () => {

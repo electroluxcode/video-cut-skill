@@ -1,12 +1,10 @@
 // Runs inside an offline Chromium page. The same engine powers the technique browser.
-({text, suffix, cues, aspect, width, height, fps, style, seed, overlay, duration}) => {
+({text, suffix, cues, aspect, width, height, fps, seed, overlay, duration}) => {
   const config = suffix === '.json' ? JSON.parse(text) : {lyrics: text};
   const base = J.defaultProject();
   const project = {...base, ...config, aspect, fps, seed: seed ?? config.seed ?? base.seed,
-    style: style || config.style || 'noir',
     timing: {...base.timing, offset: 0, tail: 0, ...config.timing},
     fx: {...base.fx, flash: false, hud: 'off', ...config.fx}};
-  if (!J.STYLE_ORDER.includes(project.style)) throw Error('未知风格 ' + project.style);
   if (!cues && (!config.lyrics || !J.parseLyrics(config.lyrics).lines.length))
     throw Error('需要非空文本或包含 lyrics 的工程');
   const canvas = document.createElement('canvas');
@@ -50,7 +48,7 @@
           cut.note = J.fmtTime(start);
           cut.bg = 'none';
           Object.assign(cut.params, {side: 'left', bar: 'line', label: 'copy', lift: 0,
-            font: plan.style.fonts.display[0]});
+            font: plan.graphics.fonts.display[0]});
         }
       }
       record(plan, start, end);
@@ -87,5 +85,5 @@
     }
     return canvas.toDataURL('image/png').split(',')[1];
   };
-  return {duration, style: project.style, seed: project.seed, cuts};
+  return {duration, seed: project.seed, cuts};
 }

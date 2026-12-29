@@ -69,7 +69,7 @@ def render(path, args, report, cmd):
     suffix = path.suffix.lower()
     text = path.read_text(encoding="utf-8-sig").strip()
     opts = {k: report[k] for k in ("width", "height", "fps", "aspect", "duration")}
-    opts.update(text=text, suffix=suffix, style=args.style, seed=args.seed, overlay=bool(report["shots"]))
+    opts.update(text=text, suffix=suffix, seed=args.seed, overlay=bool(report["shots"]))
     if suffix in {".srt", ".vtt"}:
         opts["cues"] = subtitles(text, report["shots"] if len(report["sources"]) == 1 else [])
     try:

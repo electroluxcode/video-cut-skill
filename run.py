@@ -19,7 +19,6 @@ def main():
     edit.add_argument("--shot-seconds", type=float, help="识别画面切换，限制每镜保留秒数")
     edit.add_argument("--max-shots", type=int, help="从视频中按时间顺序均匀选取，最多保留指定镜数")
     edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
-    edit.add_argument("--style", help="文字风格，如 noir 或 paper")
     edit.add_argument("--seed", type=int)
     edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
     edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
@@ -31,7 +30,6 @@ def main():
     search.add_argument("--limit", type=int, default=15)
     view = commands.add_parser("preview", help="打开手法浏览器")
     view.add_argument("--query")
-    view.add_argument("--style")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
     for command in (search, view):
         command.add_argument("--group", choices=[g["id"] for g in groups])

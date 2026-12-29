@@ -34,7 +34,6 @@
   "fps": 24,
   "duration": 7.5,
   "titles": "title.json",
-  "style": "noir",
   "seed": 51,
   "cuts": [
     {

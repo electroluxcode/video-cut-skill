@@ -17,7 +17,7 @@ def check():
         page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&q=xdRipple&a=0")
         page.wait_for_selector('#grid canvas[data-k="xdRipple"][data-ready="1"]')
         assert page.locator("#grid .card").count() == 1
-        assert page.locator("#styleSel option").count() == 27
+        assert page.locator("#styleSel").count() == 0
         assert page.locator(".logo").inner_text() == "video-cut"
         # Use the page's actual sample plans and let drawing exceptions propagate.
         results = page.evaluate("""() => {
@@ -35,7 +35,7 @@ def check():
               try {
                 const plan = planFor(g.id, item.key);
                 if (plan.lang !== 'en' || !plan.cuts.length ||
-                    plan.style.schemes[0].bg !== '#18181A') throw Error('Wrong sample theme');
+                    plan.graphics.schemes[0].bg !== '#18181A') throw Error('Wrong sample theme');
                 for (const cut of plan.cuts) {
                   if (cut.text !== 'video-cut' || cut.lineText !== cut.text)
                     throw Error('Wrong sample text');
@@ -55,7 +55,6 @@ def check():
         print(results["count"], results["failures"][:10])
         assert not results["failures"] and results["count"] == 1715
         page.locator("#q").fill("center")
-        page.locator("#styleSel").select_option("noir")
         assert page.evaluate("""() => {
           const cv = document.querySelector('canvas[data-k="center"]');
           const pixels = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
