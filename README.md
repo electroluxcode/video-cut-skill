@@ -1,0 +1,60 @@
+# video-cut
+
+把视频自动剪成短片，或从文本和字幕制作动态标题。输出为 MP4 和可核对的剪辑时间线，可一起导出 GIF。
+
+[手法浏览器](web-ui/index.html) · [使用指南](SKILL.md) · [测试用例](tests/)
+
+## 二次元风景剪辑
+
+![video-cut 片头，白天的浮空岛、黄昏的海鸟与月夜流星](examples/landscape/preview.gif)
+
+9 秒素材包含三个镜头。自动检测切点后，每镜保留中间 2.5 秒。片头与第一镜重叠，成片 7.5 秒。
+
+[源视频](examples/landscape/source.mp4) · [成片](examples/landscape/edit.mp4) · [时间线](examples/landscape/timeline.json) · [全景素材与制作说明](examples/landscape/SOURCES.md)
+
+## 文字动效
+
+![video-cut 文字的进场、横向推移和圆形转场](examples/signal/preview.gif)
+
+三段各 2 秒，使用同一行 `video-cut` 对比布局、字距和转场。两套示例都是静音片。
+
+[工程参数](examples/signal/project.json) · [成片](examples/signal/edit.mp4) · [时间线](examples/signal/timeline.json)
+
+## 运行
+
+需要 Python 3.10 以上版本、FFmpeg 和 ffprobe。纯视频剪辑直接用 Python 标准库。制作文字动效需要 Playwright 与 Chromium。
+
+```powershell
+python -m pip install "playwright>=1.49,<2"
+python -m playwright install chromium
+```
+
+从仓库根目录运行。以下命令把结果写入独立目录，保留输入素材。
+
+```powershell
+python run.py cut examples/landscape/source.mp4 --max-shots 3 --shot-seconds 2.5 --titles examples/landscape/title.json --size 540 --gif -o workspace/landscape
+python run.py cut examples/signal/project.json --size 540 --gif -o workspace/signal
+```
+
+| 选项 | 行为 |
+| --- | --- |
+| `--keep-silence` | 保留停顿。默认检测低于 −38 dB、持续至少 0.8 秒的静音，在语音两端各留约 0.12 秒。无音轨和整段静音的素材会保留 |
+| `--max-shots N` | 识别场景变化，在时间轴上均匀选取最多 N 个候选片段，保留时间顺序 |
+| `--shot-seconds S` | 识别场景变化，长镜头保留中间 S 秒，短镜头保留原长 |
+| `--titles 文件` | 叠加 SRT、VTT、TXT、LRC 或文字工程 JSON。单个视频的 SRT 和 VTT 用原片时间码，其余情况用成片时间码 |
+| `--aspect`、`--size` | 默认按首个视频选择 16:9 或 9:16，短边 720 像素，等比缩放并补黑边，输出 24 fps |
+| `--style`、`--seed` | 指定动效配色和随机种子，覆盖工程里的对应设置 |
+| `--gif` | 从导出的 MP4 生成 10 fps 循环预览 |
+
+## 手法与验证
+
+双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。该页和配套引擎原样保留，卡片里的源码路径指向上游 JIZURA。见[来源和许可](web-ui/NOTICE.md)。
+
+```powershell
+python run.py techniques riseMask --group enter --json
+python run.py preview --group layout --query tyFullTrack
+python -m unittest discover -s tests -v
+python tests/check_browser.py
+```
+
+`python scripts/build_examples.py` 可从随附素材离线重跑两套示例并替换其 MP4、GIF 和时间线。浏览器预览可能联网加载字体，命令行渲染使用本机字体。
