@@ -1,0 +1,5 @@
+* text=auto eol=lf
+/web-ui/index.html -text
+/web-ui/technique_browser_engine.js -text
+*.gif binary
+*.mp4 binary
