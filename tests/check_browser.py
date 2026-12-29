@@ -16,12 +16,12 @@ def check_tag_sizes(page):
           const css = getComputedStyle(b);
           return [b.getBoundingClientRect().height, css.fontSize, css.padding];
         })""")
-    assert len(sizes) == 14 and all(s == sizes[0] for s in sizes), sizes
+    assert len(sizes) == 13 and all(s == sizes[0] for s in sizes), sizes
 
 
 def check_filters(page):
     url = (ROOT / "web-ui/index.html").as_uri()
-    page.goto(url + "?g=enter&lang=zh&a=0&t=horror,emotional&page=2")
+    page.goto(url + "?g=enter&lang=zh&a=0&t=horror,glitch,emotional&page=2")
     side = page.locator("#side")
     primary = page.locator("#groups button:visible")
     moods = page.locator("#moods")
@@ -30,21 +30,28 @@ def check_filters(page):
     assert "文字" in side.locator("[aria-pressed=true]").inner_text()
     assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
     assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
-    assert moods.locator("[aria-pressed=true]").all_text_contents() == ["感性", "恐怖"]
+    assert "horror" not in page.url
+    assert moods.locator("button").all_text_contents() == ["故障", "柔和", "波普", "图形", "杂志", "感性"]
+    assert moods.locator("[aria-pressed=true]").all_text_contents() == ["故障", "感性"]
+    assert page.evaluate("""() => !J.MOODS.horror && !J.THEMES.horror && !J.SETS.horror &&
+        DATA.groups.every(g => g.items.every(it => {
+          const def = J.registry(g.id)[it.key];
+          return [...(def.tags || [])].sort().join() === [...it.tags].sort().join();
+        }))""")
     check_tag_sizes(page)
     assert page.locator(".pbtn.cur").inner_text() == "2"
     page.locator('[data-group="layout"]').click()
     assert "g=layout" in page.url and "page=" not in page.url
     assert page.evaluate("""() => [...document.querySelectorAll('#grid canvas')].every(cv =>
       cv.dataset.g === 'layout' && groupOf('layout').items.find(it => it.key === cv.dataset.k)
-        .tags.some(t => t === 'horror' || t === 'emotional'))""")
-    for key in ("horror", "emotional"):
+        .tags.some(t => t === 'glitch' || t === 'emotional'))""")
+    for key in ("glitch", "emotional"):
         moods.locator(f'[data-t="{key}"]').click()
     assert "t=" not in page.url and "364" in page.locator("#count").inner_text()
     for group in ("cam", "fx", "trans"):
         side.locator(f'[data-section="{group}"]').click()
         assert primary.count() == 0 and f"g={group}" in page.url
-        assert moods.locator("button").count() == 7
+        assert moods.locator("button").count() == 6
         page.wait_for_selector(f'canvas[data-g="{group}"][data-ready="1"]')
         assert page.evaluate("""() => {
           const cv = document.querySelector('#grid canvas');

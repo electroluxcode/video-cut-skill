@@ -6,10 +6,24 @@ from scripts.techniques import catalog, locales, names, search, sources, notes, 
 
 
 class CatalogTests(unittest.TestCase):
-    def test_upstream_catalog_preserved(self):
+    def test_catalog_snapshot(self):
         data = BROWSER.with_name("catalog.js").read_bytes().split(b"const DATA = ", 1)[1].splitlines()[0]
         self.assertEqual(hashlib.sha256(data).hexdigest(),
-                         "6bb692da33b4ff70721b89d501ae8d0e9b5b70d81a4f099175dadf31d835c935")
+                         "5dc6ada23df65e1e6464f0573b4e5a15e510fdf480bc20088afbab8c13d3bd7b")
+
+    def test_redistributed_tags(self):
+        groups, tags = catalog()
+        self.assertEqual(set(tags), {"glitch", "calm", "pop", "graphic", "editorial", "emotional"})
+        for group in groups:
+            for item in group["items"]:
+                self.assertTrue(set(item["tags"]) <= set(tags))
+                self.assertNotIn("恐", item["badges"])
+                self.assertNotIn("恐怖", item["desc"])
+                if item["key"].startswith(("hr", "hz")):
+                    self.assertTrue(item["tags"], item["key"])
+        board, = search(groups, tags, "hrOuija", group="layout", tag="graphic")
+        self.assertEqual(board["title"], "通灵板")
+        self.assertFalse(list(search(groups, tags, tag="horror")))
 
     def test_search_scopes_repeated_keys(self):
         groups, tags = catalog()
