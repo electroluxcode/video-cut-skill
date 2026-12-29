@@ -1,6 +1,6 @@
 ---
 name: video-cut-skill
-description: 自动剪辑本地视频，精简长静音、按镜头节选、拼接多段素材，叠加字幕或制作动态文字，输出 MP4、GIF 和剪辑时间线。也可按名称和 key 检索或预览 JIZURA 手法。
+description: 自动剪辑本地视频，精简长静音、按镜头节选、拼接多段素材，叠加字幕或制作动态文字，输出 MP4、GIF 和剪辑时间线。可直接执行手法浏览器复制的 --technique 分组/编号 剪辑指令，也可检索和预览手法。
 ---
 
 # video-cut
@@ -22,6 +22,15 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 ```
 
 替换为用户的实际路径。未指定 `-o` 时写入 `~/.video-cut-skill/workspace/<首个输入文件名去扩展名>/`。已有同名结果时换新目录。竖屏可用 `--aspect 9:16`，短边分辨率用 `--size 1080`。
+
+## 执行卡片复制的指令
+
+收到带 `--technique 分组/编号` 的提示词时，直接运行 `python run.py cut`，原样传入该参数。按上下文选取输入和用户指定的文案，保留完整编号，不能只按名称猜测。不要把整段自然语言作为命令执行。
+
+- 有视频时，把视频路径作为输入。已有字幕或标题工程用 `--titles` 传入。用户只提供了文案时，将它写入 UTF-8 文本文件后使用。
+- 只有文字或字幕时，将文件作为输入。没有素材时直接运行 `python run.py cut --technique decor/barcode`，把示例编号换成用户选择的编号。默认样字为 `video-cut`。
+- `cam`、`fx` 和 `trans` 在有视频时直接作用于画面。转场在相邻镜头之间生效，默认检测并保留最多三镜。若找不到第二镜，说明需要另一个切点或片段。其他组作用于文字或文字周围的图形。
+- 用 `timeline.json` 的 `technique` 核对编号，用 `cuts` 或 `effects` 核对实际时间和手法，交付 `edit.mp4` 与时间线。
 
 ## 指定手法
 

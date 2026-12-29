@@ -161,7 +161,6 @@ function format(key, n, pages) {
   const text = (n === 1 && ui[key + 'One']) || ui[key];
   return text.replace('{n}', n).replace('{pages}', pages);
 }
-const separator = () => lang === 'en' ? ', ' : '、';
 function nameOf(g, it) {
   if (lang === 'ja') return it.name;
   return LABELS[g.id][it.key][lang === 'zh' ? 0 : 1];
@@ -356,7 +355,7 @@ function render() {
       '<div class="hover"><span>' + ui.copy + ' ⧉</span></div></div>' +
       '<div class="ft"><span class="nm">' + nm + '</span></div>' +
       '<div class="row">' + badges + '</div>';
-    c.title = nm + ' · ' + description(g, it) + '\n' + it.src + (it.ae ? ' · ' + it.ae : '');
+    c.title = nm + ' · ' + description(g, it) + ' · ' + g.id + '/' + it.key;
     c.onclick = () => copyPrompt(g, it);
     grid.appendChild(c);
     const cvs = c.querySelector('canvas');
@@ -401,14 +400,8 @@ function renderPager(pages) {
 
 /* ---------- copy prompt ---------- */
 function promptText(g, it) {
-  const tagsTxt = it.tags.map(t => ui.tags[t]).join(separator()) || ui.none;
-  const colon = lang === 'en' ? ': ' : '：';
-  return [
-    ui.groups[g.id] + ' · ' + nameOf(g, it) + ' [' + it.key + ']',
-    ui.description + colon + description(g, it),
-    ui.tagsLabel + colon + tagsTxt,
-    ui.source + colon + it.src + (it.ae ? ' / ' + it.ae : ''),
-  ].join('\n');
+  const action = ui.action[g.id].replace('{name}', nameOf(g, it));
+  return ui.prompt.replace('{action}', action).replace('{id}', g.id + '/' + it.key);
 }
 async function copyPrompt(g, it) {
   const text = promptText(g, it);

@@ -1,5 +1,10 @@
 """Optional offline browser integration check. Requires Playwright and Chromium."""
+import json
 from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,17 +27,39 @@ def check():
         assert "s=hrCurse" not in page.url
         assert page.evaluate("() => !J.STYLES && !J.STYLE_ORDER && !('style' in J.defaultProject())")
         assert page.locator(".nm").inner_text() == "水滴涟漪"
-        for lang, title, copy in [("en", "Ripple Drops", "Description"),
-                                  ("ja", "波紋の字", "説明"), ("zh", "水滴涟漪", "说明")]:
+        # Capture exactly what clicking a card writes, without changing the system clipboard.
+        page.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
+            value: {writeText: async text => { window.copied = text; }}
+        })""")
+        for lang, title in [("en", "Ripple Drops"), ("ja", "波紋の字"), ("zh", "水滴涟漪")]:
             page.select_option("#lang", lang)
             assert f"lang={lang}" in page.url and "t=calm" in page.url and "a=0" in page.url
             assert page.locator("#q").input_value() == "xdRipple"
             assert page.locator(".nm").inner_text() == title
-            prompt = page.evaluate("""() => {
-              const g = groupOf('layout');
-              return promptText(g, g.items.find(it => it.key === 'xdRipple'));
-            }""")
-            assert title in prompt and copy in prompt and "[xdRipple]" in prompt
+            page.locator(".card").click()
+            prompt = page.evaluate("window.copied")
+            assert title in prompt and "--technique layout/xdRipple" in prompt
+            assert page.evaluate("""() => DATA.groups.every(g => g.items.every(it => {
+              const text = promptText(g, it);
+              return text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
+                && text.includes('--technique ' + g.id + '/' + it.key)
+                && !text.includes('JIZURA') && !text.includes(it.src) && (!it.ae || !text.includes(it.ae))
+                && !text.includes('undefined') && !text.includes('{');
+            }))"""), lang
+        page.locator("#q").fill("barcode")
+        page.locator("#side button").nth(4).click()
+        page.locator('[data-t="calm"]').click()
+        page.locator('.card:has(canvas[data-k="barcode"])').click()
+        prompt = page.evaluate("window.copied")
+        selected = re.search(r"--technique ([A-Za-z0-9_/-]+)", prompt).group(1)
+        assert selected == "decor/barcode"
+        with TemporaryDirectory() as target:
+            subprocess.run([sys.executable, str(ROOT / "run.py"), "cut", "--technique", selected,
+                            "--size", "180", "-o", target], check=True, capture_output=True)
+            report = json.loads((Path(target) / "timeline.json").read_bytes())
+            assert report["cuts"][0]["decor"] == ["barcode"]
+            assert report["cuts"][0]["text"] == "video-cut"
+            assert (Path(target) / "edit.mp4").stat().st_size > 0
         page.select_option("#lang", "en")
         page.goto((ROOT / "web-ui/index.html").as_uri() + "?g=layout&page=2&a=0")
         assert page.locator("#lang").input_value() == "en"
@@ -46,6 +73,7 @@ def check():
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.set_viewport_size({"width": 1280, "height": 760})
         # Use the page's actual sample plans and let drawing exceptions propagate.
+        page.add_script_tag(path=str(ROOT / "scripts/selected.js"))
         results = page.evaluate("""() => {
           const cv = document.createElement('canvas');
           cv.width = 224; cv.height = 126;
@@ -59,6 +87,11 @@ def check():
           for (const g of DATA.groups) {
             for (const item of g.items) {
               try {
+                const selected = selectedPlan(projectFor(), g.id + '/' + item.key);
+                const active = selected.cuts.at(-1);
+                const key = g.id === 'decor' ? active.decor[0]?.id :
+                  g.id === 'fx' ? selected.events[0]?.type : active[g.id];
+                if (key !== item.key) throw Error('Different export technique');
                 const plan = planFor(g.id, item.key);
                 if (plan.lang !== 'en' || !plan.cuts.length ||
                     plan.graphics.schemes[0].bg !== '#18181A') throw Error('Wrong sample theme');

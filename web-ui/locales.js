@@ -13,7 +13,6 @@ const LOCALES = {
     "copy": "复制提示词",
     "copied": "已复制",
     "failed": "复制失败",
-    "none": "无",
     "empty": "没有匹配的手法，请更换关键词或筛选条件。",
     "error": "本地预览脚本未能加载，仍可搜索和复制手法。",
     "tags": {
@@ -25,9 +24,6 @@ const LOCALES = {
       "emotional": "感性",
       "horror": "恐怖"
     },
-    "tagsLabel": "氛围标签",
-    "source": "源文件",
-    "description": "说明",
     "total": "共 {n} 项",
     "shown": "显示 {n} 项",
     "groups": {
@@ -88,6 +84,19 @@ const LOCALES = {
       "退场·物理退场（追加分2）。": "模拟物理运动。",
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "依次移除字符或笔画。",
       "退场·遮罩消隐（追加分2）。": "用遮罩逐渐隐藏文字。"
+    },
+    "prompt": "请用 $video-cut-skill 自动剪辑我提供的素材，{action}（--technique {id}）。沿用我提供的文案和字幕，导出 MP4 和剪辑时间线。没有素材时，先用「video-cut」制作手法示例。",
+    "action": {
+      "layout": "标题采用「{name}」布局",
+      "enter": "让文字以「{name}」方式入场",
+      "hold": "在文字停留时使用「{name}」动效",
+      "exit": "让文字以「{name}」方式退场",
+      "decor": "为文字添加「{name}」装饰",
+      "treat": "对文字应用「{name}」处理",
+      "bg": "在文字后方使用「{name}」背景",
+      "cam": "对镜头应用「{name}」运镜",
+      "fx": "在镜头中加入「{name}」特效",
+      "trans": "在相邻镜头之间使用「{name}」转场"
     }
   },
   "en": {
@@ -105,7 +114,6 @@ const LOCALES = {
     "copy": "Copy prompt",
     "copied": "Copied",
     "failed": "Copy failed",
-    "none": "None",
     "empty": "No matches. Try another search or filter.",
     "error": "Preview scripts could not load. Search and copy are still available.",
     "tags": {
@@ -117,9 +125,6 @@ const LOCALES = {
       "emotional": "Emotional",
       "horror": "Horror"
     },
-    "tagsLabel": "Mood tags",
-    "source": "Source",
-    "description": "Description",
     "total": "{n} techniques",
     "totalOne": "1 technique",
     "shown": "Showing {n}",
@@ -181,6 +186,19 @@ const LOCALES = {
       "退场·物理退场（追加分2）。": "Simulate physical motion.",
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "Remove letters or strokes in sequence.",
       "退场·遮罩消隐（追加分2）。": "Mask the text away."
+    },
+    "prompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Keep my supplied text and captions. Export an MP4 and the edit timeline. If no source is available, demonstrate the technique with “video-cut”.",
+    "action": {
+      "layout": "use the “{name}” title layout",
+      "enter": "bring the text in with “{name}”",
+      "hold": "apply “{name}” while the text is on screen",
+      "exit": "animate the text out with “{name}”",
+      "decor": "decorate the text with “{name}”",
+      "treat": "apply the “{name}” text treatment",
+      "bg": "use “{name}” behind the text",
+      "cam": "apply the “{name}” camera move to the shots",
+      "fx": "apply the “{name}” effect to the footage",
+      "trans": "use the “{name}” transition between adjacent shots"
     }
   },
   "ja": {
@@ -197,7 +215,6 @@ const LOCALES = {
     "copy": "プロンプトをコピー",
     "copied": "コピーしました",
     "failed": "コピーできませんでした",
-    "none": "なし",
     "empty": "該当する手法がありません。検索語や条件を変更してください。",
     "error": "プレビューを読み込めません。検索とコピーは利用できます。",
     "tags": {
@@ -209,9 +226,6 @@ const LOCALES = {
       "emotional": "叙情的",
       "horror": "ホラー"
     },
-    "tagsLabel": "雰囲気",
-    "source": "ソース",
-    "description": "説明",
     "total": "全 {n} 件",
     "shown": "{n} 件を表示",
     "groups": {
@@ -272,6 +286,19 @@ const LOCALES = {
       "退场·物理退场（追加分2）。": "物理的な動きを再現します。",
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "文字や画を順番に消します。",
       "退场·遮罩消隐（追加分2）。": "マスクで文字を隠します。"
+    },
+    "prompt": "$video-cut-skill で提供した素材を自動編集し、{action}（--technique {id}）。指定した文言と字幕を使い、MP4 と編集タイムラインを書き出してください。素材がなければ「video-cut」で手法の見本を作成してください。",
+    "action": {
+      "layout": "タイトルを「{name}」で配置してください",
+      "enter": "「{name}」で文字を登場させてください",
+      "hold": "文字の表示中に「{name}」の動きを付けてください",
+      "exit": "「{name}」で文字を退場させてください",
+      "decor": "文字に「{name}」の装飾を加えてください",
+      "treat": "文字に「{name}」の加工を施してください",
+      "bg": "文字の背景に「{name}」を使ってください",
+      "cam": "各カットに「{name}」のカメラワークを適用してください",
+      "fx": "映像に「{name}」の効果を加えてください",
+      "trans": "隣接するカットを「{name}」でつないでください"
     }
   }
 };

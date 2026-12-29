@@ -22,7 +22,7 @@
 
 ## 运行
 
-需要 Python 3.10 以上版本、FFmpeg 和 ffprobe。纯视频剪辑直接用 Python 标准库。制作文字动效需要 Playwright 与 Chromium。
+需要 Python 3.10 以上版本、FFmpeg 和 ffprobe。基础视频剪辑直接用 Python 标准库。制作文字动效或指定手法需要 Playwright 与 Chromium。
 
 ```powershell
 python -m pip install "playwright>=1.49,<2"
@@ -46,11 +46,23 @@ python run.py cut examples/signal/project.json --size 540 --gif -o workspace/sig
 | `--seed` | 指定动效随机种子。纯文字短片固定为深色点阵底、黄色文字，视频叠字保留原画面 |
 | `--gif` | 从导出的 MP4 生成 10 fps 循环预览 |
 
+## 从卡片直接剪辑
+
+点击手法卡片，把复制的指令连同素材发给 `$video-cut-skill`。每条指令含唯一的 `--technique 分组/编号`，可直接用于命令行。以下命令分别生成条码装饰示例、给风景片加标题和在真实镜头间做圆形转场。
+
+```powershell
+python run.py cut --technique decor/barcode -o workspace/barcode
+python run.py cut examples/landscape/source.mp4 --titles examples/landscape/title.json --technique enter/riseMask -o workspace/entrance
+python run.py cut examples/landscape/source.mp4 --technique trans/irisOpen --shot-seconds 2.5 -o workspace/iris
+```
+
+每次指定一种手法。文字类手法使用卡片的配套动效和输入的文字、时间码。有视频但没有文案时，默认在开头叠加 `video-cut`。运镜、特效和转场会逐帧处理已剪辑的视频，保留音轨。转场默认选取最多三个镜头，至少需要两个，可用 `--max-shots` 调整。时间线的 `technique` 保存所选编号。
+
 ## 手法与验证
 
 右上角可切换简体中文、英语和日语，搜索支持三种语言和手法 key。切换时保留筛选条件与页码，复制的提示词使用当前语言。网页优先使用链接中的 `lang=zh`、`lang=en` 或 `lang=ja`，其次使用上次选择和浏览器语言。命令行检索默认简中。
 
-双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。所有卡片以 `video-cut` 为样字，使用深色点阵底。背景类手法叠加在点阵上。卡片里的源码路径指向上游 JIZURA。见[来源和许可](web-ui/NOTICE.md)。
+双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。所有卡片以 `video-cut` 为样字，使用深色点阵底。背景类手法叠加在点阵上。见[来源和许可](web-ui/NOTICE.md)。
 
 ```powershell
 python run.py techniques riseMask --group enter --lang en --json
