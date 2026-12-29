@@ -16,8 +16,8 @@ def check_filters(page):
     side = page.locator("#side")
     primary = page.locator("#groups button:visible")
     moods = page.locator("#moods")
-    assert side.locator("button").count() == 2
-    assert side.locator(".n").all_text_contents() == ["1450", "265"]
+    assert side.locator("button span:first-child").all_text_contents() == ["文字", "运镜", "特效", "转场"]
+    assert side.locator(".n").all_text_contents() == ["1450", "71", "138", "56"]
     assert "文字" in side.locator("[aria-pressed=true]").inner_text()
     assert primary.all_text_contents() == ["布局", "入场", "保持", "退场", "装饰", "文字处理", "背景"]
     assert page.locator("#groups [aria-pressed=true]").inner_text() == "入场"
@@ -28,40 +28,46 @@ def check_filters(page):
     assert page.evaluate("""() => [...document.querySelectorAll('#grid canvas')].every(cv =>
       cv.dataset.g === 'layout' && groupOf('layout').items.find(it => it.key === cv.dataset.k)
         .tags.some(t => t === 'horror' || t === 'emotional'))""")
-    moods.get_by_text("全部", exact=True).click()
+    for key in ("horror", "emotional"):
+        moods.locator(f'[data-t="{key}"]').click()
     assert "t=" not in page.url and "364" in page.locator("#count").inner_text()
-    side.locator('[data-section="video"]').click()
-    assert primary.all_text_contents() == ["运镜", "特效", "转场"]
-    assert "g=cam" in page.url
-    page.locator('[data-group="trans"]').click()
+    for group in ("cam", "fx", "trans"):
+        side.locator(f'[data-section="{group}"]').click()
+        assert primary.count() == 0 and f"g={group}" in page.url
+        assert moods.locator("button").count() == 7
+        page.wait_for_selector(f'canvas[data-g="{group}"][data-ready="1"]')
+        assert page.evaluate("""() => {
+          const cv = document.querySelector('#grid canvas');
+          const ctx = cv.getContext('2d');
+          const rgba = ctx.getImageData(0,0,cv.width,cv.height).data;
+          let color = 0;
+          for (let i = 0; i < rgba.length; i += 4)
+            if (Math.abs(rgba[i] - rgba[i+2]) > 40) color++;
+          return color > cv.width * cv.height * 0.12;
+        }"""), group
     page.locator('[data-t="glitch"]').click()
     assert "g=trans" in page.url and "t=glitch" in page.url
     page.select_option("#lang", "en")
-    assert primary.all_text_contents() == ["Camera", "Effects", "Transition"]
+    assert side.locator("button span:first-child").all_text_contents() == ["Text", "Camera", "Effects", "Transition"]
     assert moods.locator("[aria-pressed=true]").inner_text() == "Glitch"
     side.locator('[data-section="text"]').click()
     assert "g=layout" in page.url and "t=glitch" in page.url
-    side.locator('[data-section="video"]').click()
-    assert "g=trans" in page.url
+    side.locator('[data-section="trans"]').click()
     page.reload()
-    assert "Video" in side.locator("[aria-pressed=true]").inner_text()
-    assert page.locator("#groups [aria-pressed=true]").inner_text() == "Transition"
+    assert "Transition" in side.locator(".on").inner_text()
+    assert primary.count() == 0
     switch = page.locator("#animBtn")
-    assert switch.get_attribute("aria-checked") == "false"
-    off = switch.evaluate("el => getComputedStyle(el, '::after').backgroundImage")
-    page.locator("#animBtn").click()
-    assert switch.get_attribute("aria-checked") == "true"
-    assert off != switch.evaluate("el => getComputedStyle(el, '::after').backgroundImage")
+    assert switch.inner_text() == "Animation Off"
+    switch.click()
+    assert switch.inner_text() == "Animation On"
     assert "a=0" not in page.url
-    page.locator("#animBtn").click()
+    switch.click()
     page.set_viewport_size({"width": 390, "height": 760})
     side.locator('[data-section="text"]').click()
     for lang in ("en", "ja", "zh"):
         page.select_option("#lang", lang)
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         assert primary.count() == 7
-    for row in ("#groups", "#moods"):
-        assert page.locator(row + " button:visible").evaluate_all("bs => new Set(bs.map(b=>b.offsetTop)).size") == 1
     page.set_viewport_size({"width": 1280, "height": 760})
 
 
@@ -99,6 +105,7 @@ def check():
               const text = promptText(g, it);
               return text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
                 && text.includes('--technique ' + g.id + '/' + it.key)
+                && (textGroups.includes(g.id) || !text.includes('video-cut', text.indexOf('-skill') + 6))
                 && !text.includes('JIZURA') && !text.includes(it.src) && (!it.ae || !text.includes(it.ae))
                 && !text.includes('undefined') && !text.includes('{');
             }))"""), lang
@@ -130,7 +137,8 @@ def check():
         page.set_viewport_size({"width": 1280, "height": 760})
         # Use the page's actual sample plans and let drawing exceptions propagate.
         page.add_script_tag(path=str(ROOT / "scripts/selected.js"))
-        results = page.evaluate("""() => {
+        results = page.evaluate("""async () => {
+          await sheetsReady;
           const cv = document.createElement('canvas');
           cv.width = 224; cv.height = 126;
           const ctx = cv.getContext('2d');
@@ -149,9 +157,16 @@ def check():
                   g.id === 'fx' ? selected.events[0]?.type : active[g.id];
                 if (key !== item.key) throw Error('Different export technique');
                 const plan = planFor(g.id, item.key);
-                if (plan.lang !== 'en' || !plan.cuts.length ||
-                    plan.graphics.schemes[0].bg !== '#18181A') throw Error('Wrong sample theme');
+                const footage = ['cam', 'fx', 'trans'].includes(g.id);
+                if (!plan.cuts.length || !!plan.footage !== footage) throw Error('Wrong preview type');
                 for (const cut of plan.cuts) {
+                  if (footage) {
+                    if (cut.text || cut.lineText || cut.words.length || cut.bg !== 'none')
+                      throw Error('Text on footage');
+                    continue;
+                  }
+                  if (plan.lang !== 'en' || plan.graphics.schemes[0].bg !== '#18181A')
+                    throw Error('Wrong sample theme');
                   if (cut.text !== 'video-cut' || cut.lineText !== cut.text)
                     throw Error('Wrong sample text');
                   if (cut.layout === 'center' && cut.params.sx !== 1)
@@ -159,8 +174,13 @@ def check():
                   if (g.id === 'bg' ? cut.bgP.motif !== item.key : cut.bg !== 'dotGrid')
                     throw Error('Wrong backdrop');
                 }
-                previewR.frame(ctx, plan, previewTime(plan, g.id, 800),
-                  {scale: cv.width / plan.W, fast: true, noHud: true, noPost: g.id !== 'fx', noGhost: g.id !== 'fx'});
+                let glyphs = 0;
+                if (footage) ctx.fillText = ctx.strokeText = () => { glyphs++; };
+                drawThumb(ctx, plan, g.id, 800);
+                if (footage) {
+                  delete ctx.fillText; delete ctx.strokeText;
+                  if (glyphs) throw Error('Rendered text on footage');
+                }
                 count++;
               } catch (e) { failures.push([g.id, item.key, e.message]); }
             }

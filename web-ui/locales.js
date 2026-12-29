@@ -98,13 +98,9 @@ const LOCALES = {
       "fx": "在镜头中加入「{name}」特效",
       "trans": "在相邻镜头之间使用「{name}」转场"
     },
-    "sections": {
-      "text": "文字",
-      "video": "视频"
-    },
     "techniqueLabel": "手法",
-    "moodLabel": "氛围",
-    "allMoods": "全部"
+    "text": "文字",
+    "footagePrompt": "请用 $video-cut-skill 自动剪辑我提供的视频，{action}（--technique {id}）。不要添加文字，导出 MP4 和剪辑时间线。没有素材时，使用随附的无字二次元风景。"
   },
   "en": {
     "title": "Technique browser",
@@ -207,13 +203,9 @@ const LOCALES = {
       "fx": "apply the “{name}” effect to the footage",
       "trans": "use the “{name}” transition between adjacent shots"
     },
-    "sections": {
-      "text": "Text",
-      "video": "Video"
-    },
     "techniqueLabel": "Technique",
-    "moodLabel": "Mood",
-    "allMoods": "All"
+    "text": "Text",
+    "footagePrompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Add no text. Export an MP4 and the edit timeline. If no footage is available, use the included anime landscapes without titles."
   },
   "ja": {
     "title": "手法ブラウザー",
@@ -314,12 +306,8 @@ const LOCALES = {
       "fx": "映像に「{name}」の効果を加えてください",
       "trans": "隣接するカットを「{name}」でつないでください"
     },
-    "sections": {
-      "text": "文字",
-      "video": "映像"
-    },
     "techniqueLabel": "手法",
-    "moodLabel": "雰囲気",
-    "allMoods": "すべて"
+    "text": "文字",
+    "footagePrompt": "$video-cut-skill で提供した映像を編集し、{action}（--technique {id}）。文字は追加せず、MP4 と編集タイムラインを書き出してください。素材がなければ、付属の文字なしのアニメ風風景を使ってください。"
   }
 };
