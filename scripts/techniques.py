@@ -1,47 +1,76 @@
-"""Read the original browser's embedded catalog without executing its JavaScript."""
+"""Read the browser's offline catalog and translations without executing JavaScript."""
+from functools import cache
 import json
 
 from .runtime_paths import BROWSER
 
 
+def _data(path, variable):
+    source = path.read_text(encoding="utf-8").split(f"const {variable} = ", 1)[1]
+    return json.JSONDecoder().raw_decode(source)[0]
+
+
+@cache
+def locales():
+    return _data(BROWSER.with_name("locales.js"), "LOCALES")
+
+
+@cache
+def names():
+    return _data(BROWSER.with_name("names.js"), "LABELS")
+
+
 def catalog():
-    page = BROWSER.read_text(encoding="utf-8")
-    decoder = json.JSONDecoder()
-    groups = decoder.raw_decode(page.split("const DATA = ", 1)[1])[0]["groups"]
-    tags = decoder.raw_decode(page.split("const TAG_ZH = ", 1)[1])[0]
-    return groups, tags
+    return _data(BROWSER, "DATA")["groups"], locales()["zh"]["tags"]
 
 
-def search(groups, tags, query="", group=None, tag=None):
+def search(groups, tags, query="", group=None, tag=None, lang="zh"):
     query = query.casefold().strip()
+    ui = locales()[lang]
     for section in groups:
-        if group and section["id"] != group:
+        gid = section["id"]
+        if group and gid != group:
             continue
         for item in section["items"]:
             if tag and tag not in item["tags"]:
                 continue
-            labels = [tags.get(t, t) for t in item["tags"]]
-            fields = [item[k] or "" for k in ("key", "name", "zh", "desc", "src", "ae")]
-            if query not in " ".join(fields + item["tags"] + labels).casefold():
-                continue
-            yield {"key": item["key"], "name": item["name"], "zh": item["zh"],
-                   "group": section["id"], "category": section["zh"],
-                   "desc": item["desc"], "tags": item["tags"],
-                   "tag_names": labels}
+            key = item["key"]
+            zh, en = names()[gid][key]
+            prefix = item["desc"].removesuffix(section["role"] + "。")
+            if query:
+                fields = [key, zh, en, item["name"], item["zh"], item["src"], item["ae"],
+                          item["desc"], *item["tags"]]
+                for loc in locales().values():
+                    fields.extend([loc["roles"][gid], loc["details"].get(prefix)])
+                    fields.extend(loc["tags"][t] for t in item["tags"])
+                if not any(query in f.casefold() for f in fields if f):
+                    continue
+            title = {"zh": zh, "ja": item["name"], "en": en}[lang]
+            detail = ui["details"].get(prefix, "")
+            desc = (detail + (" " if lang == "en" and detail else "") + ui["roles"][gid])
+            labels = tags if lang == "zh" else ui["tags"]
+            yield {"key": key, "name": item["name"], "zh": zh, "en": en, "title": title,
+                   "group": gid, "category": ui["groups"][gid], "desc": desc, "tags": item["tags"],
+                   "tag_names": [labels[t] for t in item["tags"]]}
 
 
 def display(groups, tags, args):
+    lang = args.lang or "zh"
+    ui = locales()[lang]
     if not (args.query or args.group or args.tag or args.json):
         for g in groups:
-            print(f"{g['id']:7} {g['zh']}  {len(g['items']):3}  {g['role']}")
-        print(f"共 {sum(len(g['items']) for g in groups)} 项")
+            gid = g["id"]
+            print(f"{gid:7} {ui['groups'][gid]}  {len(g['items']):3}  {ui['roles'][gid]}")
+        print(ui["total"].format(n=sum(len(g["items"]) for g in groups)))
         return
-    rows = list(search(groups, tags, args.query, args.group, args.tag))
+    rows = list(search(groups, tags, args.query, args.group, args.tag, lang))
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
         return
     rows.sort(key=lambda r: r["key"].casefold() != args.query.casefold())
+    sep = ", " if lang == "en" else "、"
     for r in rows[:args.limit]:
-        print(f"{r['group']}/{r['key']}  {r['zh'] or r['name']}  {'、'.join(r['tag_names'])}")
+        print(f"{r['group']}/{r['key']}  {r['title']}  {sep.join(r['tag_names'])}")
         print(f"  {r['desc']}")
-    print(f"共 {len(rows)} 项，显示 {min(args.limit, len(rows))} 项")
+    total = ui.get("totalOne", ui["total"]) if len(rows) == 1 else ui["total"]
+    print(total.format(n=len(rows)), ui["shown"].format(n=min(args.limit, len(rows))))

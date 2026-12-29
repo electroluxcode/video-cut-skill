@@ -8,17 +8,43 @@ ROOT = Path(__file__).resolve().parents[1]
 def check():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page()
+        page = browser.new_page(locale="zh-CN")
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
         page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
         page.context.set_offline(True)
-        page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&q=xdRipple&a=0")
+        page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&s=hrCurse&q=xdRipple&a=0&t=calm")
         page.wait_for_selector('#grid canvas[data-k="xdRipple"][data-ready="1"]')
         assert page.locator("#grid .card").count() == 1
         assert page.locator("#styleSel").count() == 0
         assert page.locator(".logo").inner_text() == "video-cut"
+        assert "s=hrCurse" not in page.url
+        assert page.evaluate("() => !J.STYLES && !J.STYLE_ORDER && !('style' in J.defaultProject())")
+        assert page.locator(".nm").inner_text() == "水滴涟漪"
+        for lang, title, copy in [("en", "Ripple Drops", "Description"),
+                                  ("ja", "波紋の字", "説明"), ("zh", "水滴涟漪", "说明")]:
+            page.select_option("#lang", lang)
+            assert f"lang={lang}" in page.url and "t=calm" in page.url and "a=0" in page.url
+            assert page.locator("#q").input_value() == "xdRipple"
+            assert page.locator(".nm").inner_text() == title
+            prompt = page.evaluate("""() => {
+              const g = groupOf('layout');
+              return promptText(g, g.items.find(it => it.key === 'xdRipple'));
+            }""")
+            assert title in prompt and copy in prompt and "[xdRipple]" in prompt
+        page.select_option("#lang", "en")
+        page.goto((ROOT / "web-ui/index.html").as_uri() + "?g=layout&page=2&a=0")
+        assert page.locator("#lang").input_value() == "en"
+        page.select_option("#lang", "ja")
+        assert page.locator(".pbtn.cur").inner_text() == "2"
+        page.locator("#q").fill("水滴涟漪")
+        assert page.locator(".nm").inner_text() == "波紋の字"
+        page.locator("#q").fill("xyz_no_such_key")
+        assert "該当" in page.locator(".empty").inner_text()
+        page.set_viewport_size({"width": 390, "height": 760})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1280, "height": 760})
         # Use the page's actual sample plans and let drawing exceptions propagate.
         results = page.evaluate("""() => {
           const cv = document.createElement('canvas');

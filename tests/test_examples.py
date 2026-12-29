@@ -60,6 +60,7 @@ class ExampleTests(unittest.TestCase):
             with self.subTest(example=name):
                 folder = ROOT / "examples" / name
                 report = json.loads((folder / "timeline.json").read_bytes())
+                self.assertNotIn("style", report)
                 self.assertEqual(report["duration"], seconds)
                 self.assertEqual([c["text"] for c in report["cuts"]], ["video-cut"] * titles)
                 for file, fps in [("edit.mp4", 24), ("preview.gif", 10)]:

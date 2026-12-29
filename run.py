@@ -32,6 +32,7 @@ def main():
     view.add_argument("--query")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
     for command in (search, view):
+        command.add_argument("--lang", choices=["zh", "en", "ja"], help="手法语言")
         command.add_argument("--group", choices=[g["id"] for g in groups])
         command.add_argument("--tag", choices=list(tags))
 

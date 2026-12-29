@@ -48,11 +48,13 @@ python run.py cut examples/signal/project.json --size 540 --gif -o workspace/sig
 
 ## 手法与验证
 
+右上角可切换简体中文、英语和日语，搜索支持三种语言和手法 key。切换时保留筛选条件与页码，复制的提示词使用当前语言。网页优先使用链接中的 `lang=zh`、`lang=en` 或 `lang=ja`，其次使用上次选择和浏览器语言。命令行检索默认简中。
+
 双击 `web-ui/index.html` 预览 10 组共 1,715 项手法。所有卡片以 `video-cut` 为样字，使用深色点阵底。背景类手法叠加在点阵上。卡片里的源码路径指向上游 JIZURA。见[来源和许可](web-ui/NOTICE.md)。
 
 ```powershell
-python run.py techniques riseMask --group enter --json
-python run.py preview --group layout --query tyFullTrack
+python run.py techniques riseMask --group enter --lang en --json
+python run.py preview --group layout --query tyFullTrack --lang zh
 python -m unittest discover -s tests -v
 python tests/check_browser.py
 ```
