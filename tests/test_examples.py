@@ -32,6 +32,29 @@ class ExampleTests(unittest.TestCase):
                 self.assertGreater(sum(y < 48 for y in frame) / area, 0.85,
                                    f"{name} frame {start // area} has a bright background")
 
+    def test_title_height_and_stroke_coverage(self):
+        # Sample at 1, 3 and 5 seconds. Crop out the barcode and small captions.
+        for file in ("edit.mp4", "preview.gif"):
+            heights, ink = [], []
+            for example in ("signal", "landscape"):
+                path = ROOT / "examples" / example / file
+                pixels = subprocess.check_output([
+                    "ffmpeg", "-v", "error", "-i", str(path), "-vf",
+                    "fps=1/2,scale=480:270:flags=area,crop=480:40:0:116",
+                    "-frames:v", "3" if example == "signal" else "1",
+                    "-pix_fmt", "gray", "-f", "rawvideo", "-",
+                ])
+                for start in range(0, len(pixels), 480 * 40):
+                    frame = pixels[start:start + 480 * 40]
+                    # The title is yellow on charcoal or navy on sky blue.
+                    mask = [v > 130 if example == "signal" else v < 78 for v in frame]
+                    heights.append(sum(sum(mask[i:i + 480]) > 2 for i in range(0, len(mask), 480)))
+                    ink.append(sum(mask))
+            self.assertEqual(len(heights), 4)
+            self.assertGreater(min(heights), 24)
+            self.assertLessEqual(max(heights) - min(heights), 2, (file, heights))
+            self.assertLess(max(ink), min(ink) * 1.2, (file, ink))
+
     def test_examples_decode_with_matching_durations(self):
         for name, seconds, titles in [("landscape", 7.5, 1), ("signal", 6, 3)]:
             with self.subTest(example=name):
