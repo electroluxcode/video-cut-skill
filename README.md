@@ -1,6 +1,6 @@
 # video-cut
 
-本地自动剪辑、字幕与文字动效。打开手法库，从 **1,720 项手法**里挑选文字、运镜、特效或转场，调整参数后把提示词交给 `$video-cut-skill`。
+本地自动剪辑、字幕与文字动效。打开剪辑技巧库，从 **1,720 项手法**里挑选文字、运镜、特效或转场，调整参数后把提示词交给 `$video-cut-skill`。
 
 [快速开始](#快速开始) · [界面预览](#界面预览) · [Skill 使用指南](SKILL.md) · [参数与扩展](PARAMETERS.md)
 
@@ -20,11 +20,11 @@ python run.py cut examples/signal/project.json -o workspace/signal
 
 ## 界面预览
 
-[打开手法库](web-ui/index.html) · [文字动效预览](examples/signal/preview.webp) · [示例工程](examples/signal/project.json)
+[打开剪辑技巧库](web-ui/index.html) · [文字动效预览](examples/signal/preview.webp) · [示例工程](examples/signal/project.json)
 
-### 手法库
+### 剪辑技巧库
 
-![文字布局手法库，展示分类、标签筛选和中央、飞散、圆环等 12 种排版预览。](docs/images/library-preview.webp)
+![剪辑技巧库的文字布局页，展示分类、标签筛选和中央、飞散、圆环等 12 种排版预览。](docs/images/library-preview.webp)
 
 ### 转场与参数调整
 
@@ -50,4 +50,4 @@ python run.py cut examples/signal/project.json -o workspace/signal
 
 ## 来源与致谢
 
-本项目借鉴了 [JIZURA](https://github.com/852wa/JIZURA/) v0.14.0 的源码和设计思路，包括手法浏览器、渲染引擎和按编号注册手法的方式。感谢 hakoniwa 的开源工作。详见[来源与改动说明](web-ui/NOTICE.md)及 [MIT 许可证](web-ui/LICENSE)。
+本项目借鉴了 [JIZURA](https://github.com/852wa/JIZURA/) v0.14.0 的源码和设计思路，包括手法预览界面、渲染引擎和按编号注册手法的方式。感谢 hakoniwa 的开源工作。详见[来源与改动说明](web-ui/NOTICE.md)及 [MIT 许可证](web-ui/LICENSE)。

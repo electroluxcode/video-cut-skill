@@ -1,11 +1,11 @@
 ---
 name: video-cut-skill
-description: 自动剪辑本地视频，精简长静音、按镜头节选、拼接多段素材，叠加字幕或制作动态文字，输出 MP4、GIF 和剪辑时间线。可直接执行手法浏览器复制的 --technique 分组/编号 剪辑指令，也可检索和预览手法。
+description: 自动剪辑本地视频，精简长静音、按镜头节选、拼接多段素材，叠加字幕或制作动态文字，输出 MP4、GIF 和剪辑时间线。可直接执行从剪辑技巧库复制的 --technique 分组/编号 剪辑指令，也可检索和预览手法。
 ---
 
 # video-cut
 
-用户要求剪辑时，在 Skill 根目录运行 `python run.py cut`，交付可播放的成片。只查手法时打开[手法浏览器](web-ui/index.html)或运行 `python run.py techniques`。
+用户要求剪辑时，在 Skill 根目录运行 `python run.py cut`，交付可播放的成片。只查手法时打开[剪辑技巧库](web-ui/index.html)或运行 `python run.py techniques`。
 
 ## 按素材选剪辑方式
 
