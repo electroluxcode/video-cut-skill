@@ -2549,7 +2549,7 @@ J.defaultProject = () => ({
   mood: null,
   extra: false,                   // random picks may use the parts added after the first version (追加分)
   wa: true,                       // …and the 和風 motifs (提灯・障子・家紋…) — applied after 'extra'
-  horror: false,                  // parts sets (independent of 'extra'): ホラー (also enables the ホラー mood)
+  // Optional parts are grouped by technique or extension release.
   typo: true,                     // 文字PV系 typographic parts
   kinetic: true,                  // キネティック parts
   extra2: false,                  // 追加分2: the parts added in v0.12 (themed ones also need their own set's switch)
@@ -3750,9 +3750,9 @@ J.MOODS = {
     layout: ['gloss', 'vcols', 'mixed', 'stack', 'type', 'center', 'circle'], enter: ['type', 'blur', 'wipe', 'assemble'], exit: ['blur', 'drift', 'wipe'] },
   emotional: { name: 'エモーショナル', fx: { motion: [0.55, 0.85], glitch: [0.3, 0.6], chroma: [0.5, 0.85], decor: [0.3, 0.6], density: [0.4, 0.7], texture: [0.6, 1], bgSwitch: [0.2, 0.5] },
     layout: ['huge', 'center', 'vcols', 'stack', 'condensed', 'mixed', 'circle'], enter: ['assemble', 'blur', 'zoom', 'wipe', 'slice'], exit: ['drift', 'explode', 'fall', 'blur'] },
-  // ホラー: only offered when the project's ホラー switch is on (the horror set's parts come with it)
-  horror:    { name: 'ホラー', set: 'horror', fx: { motion: [0.35, 0.65], glitch: [0.3, 0.7], chroma: [0.2, 0.5], decor: [0.3, 0.6], density: [0.3, 0.55], texture: [0.7, 1], bgSwitch: [0.1, 0.3] },
-    layout: ['center', 'vcols', 'stack', 'huge', 'type'], enter: ['flicker', 'blur', 'type', 'scramble'], exit: ['blur', 'glitch', 'fall', 'drift'], noHold: ['wave'], sprinkle: 0.1 },
+
+  // Shuffle draws from all eligible parts without a mood filter.
+  // It is a planner mode, not an additional card tag.
   chaos:     { name: '全部入り', fx: { motion: [0.5, 1], glitch: [0.3, 1], chroma: [0.4, 1], decor: [0.4, 1], density: [0.45, 0.9], texture: [0.3, 1], bgSwitch: [0.3, 0.9] },
     layout: null, enter: null, exit: null },
 };
@@ -3776,7 +3776,7 @@ J.THEMES = {
   lyricpv: { name: '文字PV', moods: ['editorial', 'graphic', 'emotional'], set: 'typo' },
   kinetic: { name: 'キネティック', moods: ['pop', 'graphic', 'glitch'], set: 'kinetic' },
   wa:      { name: '和風', moods: ['calm', 'emotional', 'editorial'], wa: true },
-  horror:  { name: 'ホラー', moods: ['horror'], set: 'horror' },
+
   pop:     { name: 'ポップ', moods: ['pop'] },
   ballad:  { name: 'バラード', moods: ['calm', 'emotional'], koma: [0, 0, 12] },
 };
@@ -3791,30 +3791,30 @@ J.omakase = (project, rnd = Math.random, themeId = null) => {
   const themePart = d => !!(T && d && ((T.set && d.set === T.set) || (T.wa && d.wa)));
   const pick = a => a[Math.floor(rnd() * a.length) % a.length];
   const range = r => +(r[0] + (r[1] - r[0]) * rnd()).toFixed(2);
-  const moodOk = k => !J.MOODS[k].set || (J.setOn && J.setOn(project, J.MOODS[k].set));
-  let moods = Object.keys(J.MOODS).filter(k => k !== project.mood && moodOk(k));
-  if (T) { const tm = T.moods.filter(k => J.MOODS[k] && moodOk(k)); moods = tm.filter(k => k !== project.mood); if (!moods.length) moods = tm.length ? tm : Object.keys(J.MOODS).filter(moodOk); }
-  // with the ホラー switch on, おまかせ leans to the ホラー mood (it may repeat)
-  const mood = !T && moodOk('horror') && rnd() < 0.55 ? 'horror' : pick(moods), M = J.MOODS[mood];
-  // a set tied to a mood (ホラー) is only used in that mood
-  const moodSetOk = d => !(d && d.set) || !Object.values(J.MOODS).some(m => m.set === d.set) || M.set === d.set;
+  const allMoods = Object.keys(J.MOODS);
+  const themed = T ? T.moods.filter(k => J.MOODS[k]) : [];
+  const pool = themed.length ? themed : allMoods;
+  const alternatives = pool.filter(k => k !== project.mood);
+  const mood = pick(alternatives.length ? alternatives : pool);
+  const M = J.MOODS[mood];
+
   const fx = Object.assign({}, project.fx);
   for (const k of Object.keys(M.fx)) fx[k] = range(M.fx[k]);
-  fx.koma = pick(T && T.koma ? T.koma : { horror: [12, 8, 0], glitch: [12, 12, 8], pop: [12, 12, 8, 0], calm: [0, 0, 12], editorial: [0, 12], emotional: [12, 0], graphic: [12, 12, 0] }[mood] || [12, 8, 0]);
+  fx.koma = pick(T && T.koma ? T.koma : { glitch: [12, 12, 8], pop: [12, 12, 8, 0], calm: [0, 0, 12], editorial: [0, 12], emotional: [12, 0], graphic: [12, 12, 0] }[mood] || [12, 8, 0]);
   fx.onTwos = fx.koma > 0; fx.flash = rnd() < 0.65; fx.hud = pick(['auto', 'auto', 'on', 'off']);
   // technique subset per group: everything tagged with the mood (plus the mood's hand-picked core items),
   // a sprinkle of everything else, and a minimum count so the planner always has room to vary
   const enabled = {};
   const MIN = { layout: 6, enter: 5, exit: 5, hold: 3, decor: 6, treat: 4, bg: 4, cam: 3, fx: 4, trans: 3 };
   for (const g of J.GROUP_KEYS) {
-    const order = J.order(g).filter(k => !(J.registry(g)[k] || {}).special && (!J.randomOk || J.randomOk(project, g, k)) && moodSetOk(J.registry(g)[k]));
+    const order = J.order(g).filter(k => !(J.registry(g)[k] || {}).special && (!J.randomOk || J.randomOk(project, g, k)));
     const hand = ['layout', 'enter', 'exit'].includes(g) && Array.isArray(M[g]) ? M[g] : [];   // (M.fx holds slider ranges, not a list)
     const prefer = mood === 'chaos' ? null : new Set([...hand, ...J.taggedWith(g, mood)]);
     if (prefer && T) for (const k of order) if (themePart(J.registry(g)[k])) prefer.add(k);   // the theme's own parts stay in
     const on = {};
-    // entries of a set tied to another mood are switched off explicitly (a missing key would count as enabled)
-    for (const k of J.order(g)) if (!moodSetOk(J.registry(g)[k])) on[k] = false;
-    for (const k of order) on[k] = prefer ? (prefer.has(k) || rnd() < (M.sprinkle || 0.22)) : rnd() < 0.8;
+    for (const k of order) {
+      on[k] = prefer ? (prefer.has(k) || rnd() < (M.sprinkle || 0.22)) : rnd() < 0.8;
+    }
     const offs = order.filter(k => !on[k]);
     let n = order.length - offs.length;
     while (n < Math.min(MIN[g] || 3, order.length) && offs.length) { const k = offs.splice(Math.floor(rnd() * offs.length), 1)[0]; on[k] = true; n++; }
@@ -16599,9 +16599,9 @@ fx('loopScroll', { name: '横ループ', tags: ['pop', 'graphic', 'glitch'], w: 
 (() => {
 'use strict';
 const E = J.E;
-const P = 'horror';
-const TAGS = ['horror'];
-const reg = (key, def) => J.register('layout', key, Object.assign({ set: 'horror' }, def), P);
+const P = 'extra';
+
+const reg = (key, def) => J.register('layout', key, def, P);
 
 /* ------------------------------------------------------------------ helpers */
 const U = env => Math.min(env.W, env.H);
@@ -16684,7 +16684,7 @@ const shaky = (env, pts, col, lw, a, seed, amp) => {
 
 /* ================================================================== 1. flashlight */
 reg('hrFlashlight', {
-  name: '懐中電灯', tags: TAGS.concat(['emotional']), w: 1, busy: true, ae: 'circle', fits: n => n >= 1 && n <= 18,
+  name: '懐中電灯', tags: ['emotional'], w: 1, busy: true, ae: 'circle', fits: n => n >= 1 && n <= 18,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, rng.chance(0.6) ? ['serif', 'display'] : ['display'])), path: rng.pick(['read', 'read', 'search']), rk: rng.range(0.85, 1.1), dark: rng.range(0.9, 0.96), dust: rng.chance(0.7), sx: rng.range(-0.3, 0.3), sy: rng.range(-0.3, 0.3) };
   },
@@ -16735,7 +16735,7 @@ reg('hrFlashlight', {
 
 /* ================================================================== 2. door gap */
 reg('hrDoorGap', {
-  name: '扉の隙間', tags: TAGS.concat(['editorial']), w: 0.9, busy: true, ae: 'vcols', fits: n => n >= 1 && n <= 16,
+  name: '扉の隙間', tags: ['editorial'], w: 0.9, busy: true, ae: 'vcols', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     const n = J.glyphCount(cut.text);
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), vert: n <= 7 && !hasLatin(cut.text) && rng.chance(0.75), side: rng.pick([-1, 1]), pause: rng.range(0.16, 0.26), wedge: rng.chance(0.8) };
@@ -16788,7 +16788,7 @@ reg('hrDoorGap', {
 
 /* ================================================================== 3. obsessive wall writing */
 reg('hrWallScrawl', {
-  name: '壁の落書き', tags: TAGS.concat(['glitch']), w: 0.9, busy: true, ae: 'tile', fits: n => n >= 1 && n <= 14,
+  name: '壁の落書き', tags: ['glitch'], w: 0.9, busy: true, ae: 'tile', fits: n => n >= 1 && n <= 14,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), hand: handOf(rng, st), rows: rng.int(7, 10), mainHand: rng.chance(0.4), red: rng.range(0.06, 0.16), rise: rng.range(0.55, 0.8) };
   },
@@ -16835,7 +16835,7 @@ reg('hrWallScrawl', {
 
 /* ================================================================== 4. CCTV monitor */
 reg('hrCctv', {
-  name: '監視モニター', tags: TAGS.concat(['glitch', 'editorial']), w: 1, busy: true, treat: 'safe', ae: 'type', fits: n => n >= 1 && n <= 18,
+  name: '監視モニター', tags: ['glitch', 'editorial'], w: 1, busy: true, treat: 'safe', ae: 'type', fits: n => n >= 1 && n <= 18,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'body'])), v: rng.pick(['quad', 'quad', 'single']), act: rng.int(0, 3), cam0: rng.int(1, 12), box: rng.chance(0.7) };
   },
@@ -16909,7 +16909,7 @@ reg('hrCctv', {
 const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 reg('hrOuija', {
-  name: '降霊盤', tags: TAGS, w: 0.7, portrait: 0.8, ae: 'type', fits: n => n >= 1 && n <= 14,
+  name: '降霊盤', tags: ['graphic'], w: 0.7, portrait: 0.8, ae: 'type', fits: n => n >= 1 && n <= 14,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), fontB: rng.pick(fontsOf(st, ['serif'])), jit: rng.range(0.45, 0.9), latin: hasLatin(cut.text) };
   },
@@ -16981,7 +16981,7 @@ reg('hrOuija', {
 
 /* ================================================================== 6. missing poster */
 reg('hrMissing', {
-  name: '尋ね人', tags: TAGS.concat(['editorial']), w: 0.8, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
+  name: '尋ね人', tags: ['editorial'], w: 0.8, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), fontH: rng.pick(fontsOf(st, ['display'])), ang: rng.range(-3.5, 3.5), off: rng.range(-0.06, 0.06), torn: rng.int(1, 3), stains: rng.int(1, 3) };
   },
@@ -17054,7 +17054,7 @@ reg('hrMissing', {
 
 /* ================================================================== 7. the one wrong glyph */
 reg('hrWrongOne', {
-  name: '一字だけ違う', tags: TAGS.concat(['editorial', 'calm']), w: 1, ae: 'mixed', fits: n => n >= 2 && n <= 16,
+  name: '一字だけ違う', tags: ['editorial', 'calm'], w: 1, ae: 'mixed', fits: n => n >= 2 && n <= 16,
   plan(rng, cut, st) {
     const cs = [...flat(cut.text)].map((c, i) => [c, i]).filter(([c]) => c !== ' ' && !J.isPunct(c));
     const kan = cs.filter(([c]) => J.isKanji(c) || J.isKata(c) || /[A-Za-z]/.test(c));
@@ -17101,7 +17101,7 @@ reg('hrWrongOne', {
 
 /* ================================================================== 8. rising out of the dark */
 reg('hrRisingDark', {
-  name: '闇から這い出る', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'wave', fits: n => n >= 1 && n <= 14,
+  name: '闇から這い出る', tags: ['emotional'], w: 0.8, ae: 'wave', fits: n => n >= 1 && n <= 14,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), pulls: rng.int(3, 5), span: rng.range(0.45, 0.6), rim: rng.chance(0.8) };
   },
@@ -17146,7 +17146,7 @@ reg('hrRisingDark', {
 
 /* ================================================================== 9. redacted file */
 reg('hrRedacted', {
-  name: '黒塗り文書', tags: TAGS.concat(['editorial']), w: 0.8, busy: true, ae: 'type', fits: n => n >= 1 && n <= 20,
+  name: '黒塗り文書', tags: ['editorial'], w: 0.8, busy: true, ae: 'type', fits: n => n >= 1 && n <= 20,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'body', 'mono'])), row: rng.range(0.42, 0.58), stamp: rng.chance(0.75), stampAng: rng.range(-14, -6), leak: rng.range(0.1, 0.25) };
   },
@@ -17210,7 +17210,7 @@ reg('hrRedacted', {
 
 /* ================================================================== 10. static TV */
 reg('hrStaticTv', {
-  name: '砂嵐のテレビ', tags: TAGS.concat(['glitch']), w: 0.8, treat: 'safe', ae: 'circle', fits: n => n >= 1 && n <= 14,
+  name: '砂嵐のテレビ', tags: ['glitch'], w: 0.8, treat: 'safe', ae: 'circle', fits: n => n >= 1 && n <= 14,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'body'])), off: rng.range(-0.06, 0.06), tune: rng.range(0.3, 0.5), ant: rng.range(18, 34) };
   },
@@ -17269,7 +17269,7 @@ reg('hrStaticTv', {
 
 /* ================================================================== 11. spirit photo */
 reg('hrSpiritPhoto', {
-  name: '心霊写真', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'gloss', fits: n => n >= 1 && n <= 16,
+  name: '心霊写真', tags: ['emotional'], w: 0.8, ae: 'gloss', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { hand: handOf(rng, st), ang: rng.range(-5, 5), spot: [rng.range(0.25, 0.75), rng.range(0.3, 0.6)], win: rng.chance(0.6), side: rng.pick([1, -1]) };
   },
@@ -17333,7 +17333,7 @@ reg('hrSpiritPhoto', {
 
 /* ================================================================== 12. the shadow that does not match */
 reg('hrWrongShadow', {
-  name: '影が違う', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'stack', fits: n => n >= 1 && n <= 12,
+  name: '影が違う', tags: ['emotional', 'graphic'], w: 0.9, ae: 'stack', fits: n => n >= 1 && n <= 12,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), k: rng.range(1.5, 1.9), turn: rng.range(0.45, 0.65), dir: rng.pick([1, -1]), lean: rng.range(4, 9) };
   },
@@ -17382,9 +17382,9 @@ reg('hrWrongShadow', {
 (() => {
 'use strict';
 const E = J.E;
-const P = 'horror';
-const TAGS = ['horror'];
-const reg = (g, key, def) => J.register(g, key, Object.assign({ set: 'horror' }, def), P);
+const P = 'extra';
+
+const reg = (g, key, def) => J.register(g, key, def, P);
 const HIDE = Object.freeze({ hide: true });
 
 /* ------------------------------------------------------------------ helpers */
@@ -17450,7 +17450,7 @@ const alive = (it, amin = 0.9) => it.fill !== false && (it.alpha ?? 1) >= amin &
 
 /* between blinks: every time the screen blinks, the glyphs are closer */
 reg('enter', 'hrBlinkCreep', {
-  name: '瞬きの間に', tags: TAGS.concat(['emotional']), w: 0.9, ae: 'flicker', minDur: 1,
+  name: '瞬きの間に', tags: ['emotional'], w: 0.9, ae: 'flicker', minDur: 1,
   inDur: dur => J.clamp(dur * 0.5, 0.6, 1.3),
   apply(env, it, p) {
     const seed = it.seed | 0, sz = it.size, cs = cseed(env), ord = orderOf(env, it);
@@ -17470,7 +17470,7 @@ reg('enter', 'hrBlinkCreep', {
 
 /* jump scare: faint and tiny, then it snaps at you and settles */
 reg('enter', 'hrJumpScare', {
-  name: '飛び出し', tags: TAGS.concat(['glitch', 'pop']), w: 0.7, ae: 'zoom', minDur: 0.9,
+  name: '飛び出し', tags: ['glitch', 'pop'], w: 0.7, ae: 'zoom', minDur: 0.9,
   inDur: dur => J.clamp(dur * 0.42, 0.45, 1),
   apply(env, it, p) {
     const at = 0.62, seed = it.seed | 0;
@@ -17490,7 +17490,7 @@ reg('enter', 'hrJumpScare', {
 
 /* uneasy timing: glyphs arrive one by one after irregular, too-long pauses, each with a twitch */
 reg('enter', 'hrUneasy', {
-  name: '間の悪い出現', tags: TAGS.concat(['editorial']), w: 1, ae: 'type', minDur: 0.9,
+  name: '間の悪い出現', tags: ['editorial'], w: 1, ae: 'type', minDur: 0.9,
   inDur: (dur, n) => J.clamp(dur * 0.55, 0.5, 1.6),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), times = uneasyTimes(cs, N, 0.86), sz = it.size, acc = env.sc.accent;
@@ -17506,7 +17506,7 @@ reg('enter', 'hrUneasy', {
 
 /* vertical hold: the line rolls through the frame like a TV losing sync, then locks */
 reg('enter', 'hrVhold', {
-  name: '垂直同期', tags: TAGS.concat(['glitch']), w: 0.8, ae: 'slice',
+  name: '垂直同期', tags: ['glitch'], w: 0.8, ae: 'slice',
   inDur: dur => J.clamp(dur * 0.4, 0.35, 0.8),
   apply(env, it, p) {
     const bx = J.itemBox(it), pad = it.size * 0.25, y0 = bx.y0 - pad, y1 = bx.y1 + pad, Hh = y1 - y0;
@@ -17529,7 +17529,7 @@ reg('enter', 'hrVhold', {
 
 /* mirror writing: it appears reversed, shudders, and snaps the right way round */
 reg('enter', 'hrMirrorSnap', {
-  name: '鏡文字', tags: TAGS.concat(['glitch']), w: 0.8, ae: 'flicker', minDur: 0.8,
+  name: '鏡文字', tags: ['glitch'], w: 0.8, ae: 'flicker', minDur: 0.8,
   inDur: dur => J.clamp(dur * 0.45, 0.5, 1.1),
   apply(env, it, p) {
     const seed = it.seed | 0, [cx] = layCenter(it), sx = it.sx || 1, st = env.step;
@@ -17545,7 +17545,7 @@ reg('enter', 'hrMirrorSnap', {
 
 /* manifesting: it wavers in and out, each glyph on its own breath, and finally holds */
 reg('enter', 'hrManifest', {
-  name: '浮かび上がる', tags: TAGS.concat(['emotional', 'calm']), w: 1, ae: 'blur', minDur: 0.8,
+  name: '浮かび上がる', tags: ['emotional', 'calm'], w: 1, ae: 'blur', minDur: 0.8,
   inDur: dur => J.clamp(dur * 0.5, 0.5, 1.4),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, N = cutN(env);
@@ -17562,7 +17562,7 @@ reg('enter', 'hrManifest', {
 
 /* claw marks: four slanted tears open across the line and widen until it is all there */
 reg('enter', 'hrClawReveal', {
-  name: '爪痕から', tags: TAGS.concat(['graphic']), w: 0.8, ae: 'wipe',
+  name: '爪痕から', tags: ['graphic'], w: 0.8, ae: 'wipe',
   inDur: dur => J.clamp(dur * 0.36, 0.3, 0.7),
   apply(env, it, p) {
     const seed = it.seed | 0, bx = J.itemBox(it), pad = it.size * 0.3;
@@ -17590,7 +17590,7 @@ reg('enter', 'hrClawReveal', {
 
 /* pulled under: glyphs are yanked down one by one; the last one clings and trembles first */
 reg('exit', 'hrPulledDown', {
-  name: '引きずり込み', tags: TAGS.concat(['glitch', 'emotional']), w: 1, ae: 'fall',
+  name: '引きずり込み', tags: ['glitch', 'emotional'], w: 1, ae: 'fall',
   outDur: dur => J.clamp(dur * 0.4, 0.4, 0.9),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), H = env.H, sz = it.size, st = env.step;
@@ -17612,7 +17612,7 @@ reg('exit', 'hrPulledDown', {
 
 /* one stays behind: the line vanishes at once except one glyph, which turns to look, then is gone */
 reg('exit', 'hrLookBack', {
-  name: '一字残る', tags: TAGS.concat(['emotional']), w: 0.9, ae: 'cut', minDur: 1,
+  name: '一字残る', tags: ['emotional'], w: 0.9, ae: 'cut', minDur: 1,
   outDur: dur => J.clamp(dur * 0.45, 0.55, 1.2),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), sz = it.size, st = env.step;
@@ -17632,7 +17632,7 @@ reg('exit', 'hrLookBack', {
 
 /* turning away: each glyph turns its back (edge-on, then reversed and darkened) and fades */
 reg('exit', 'hrTurnAway', {
-  name: '背を向ける', tags: TAGS.concat(['calm', 'emotional']), w: 0.9, ae: 'stretch',
+  name: '背を向ける', tags: ['calm', 'emotional'], w: 0.9, ae: 'stretch',
   outDur: dur => J.clamp(dur * 0.4, 0.4, 0.9),
   apply(env, it, p) {
     const ord = orderOf(env, it), c0 = colOf(it), dk = nightC(env.sc), sz = it.size;
@@ -17648,7 +17648,7 @@ reg('exit', 'hrTurnAway', {
 
 /* shiver: a tremor that keeps growing, and glyphs drop out of existence between frames */
 reg('exit', 'hrShiver', {
-  name: '震えて消える', tags: TAGS.concat(['glitch']), w: 0.9, ae: 'glitch',
+  name: '震えて消える', tags: ['glitch'], w: 0.9, ae: 'glitch',
   outDur: dur => J.clamp(dur * 0.35, 0.35, 0.8),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, st = env.step;
@@ -17663,7 +17663,7 @@ reg('exit', 'hrShiver', {
 
 /* swallowed: a stain of darkness spreads from one point and eats the line */
 reg('exit', 'hrSwallow', {
-  name: '闇に呑まれる', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'wipe',
+  name: '闇に呑まれる', tags: ['emotional', 'graphic'], w: 0.9, ae: 'wipe',
   outDur: dur => J.clamp(dur * 0.4, 0.4, 0.9),
   apply(env, it, p) {
     const seed = it.seed | 0, bx = J.itemBox(it), sz = it.size;
@@ -17684,7 +17684,7 @@ reg('exit', 'hrSwallow', {
 
 /* dying light: the words strobe out, with single frames where they come back wrong */
 reg('exit', 'hrFlickerDie', {
-  name: '明滅して消える', tags: TAGS.concat(['glitch']), w: 0.9, ae: 'glitch',
+  name: '明滅して消える', tags: ['glitch'], w: 0.9, ae: 'glitch',
   outDur: dur => J.clamp(dur * 0.38, 0.35, 0.8),
   apply(env, it, p) {
     const seed = it.seed | 0, st = env.step, r = J.r(seed, st, 81);
@@ -17699,7 +17699,7 @@ reg('exit', 'hrFlickerDie', {
 
 /* draining: the ink level sinks inside each glyph while drips run out of the bottom */
 reg('exit', 'hrDrain', {
-  name: '滴り落ちる', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'wipe', minDur: 0.8,
+  name: '滴り落ちる', tags: ['emotional'], w: 0.8, ae: 'wipe', minDur: 0.8,
   outDur: dur => J.clamp(dur * 0.45, 0.5, 1.1),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), ord = orderOf(env, it), sz = it.size;
@@ -17733,7 +17733,7 @@ reg('exit', 'hrDrain', {
 
 /* twitch: dead still, then a rare violent jerk of one glyph (or the whole line) */
 reg('hold', 'hrTwitch', {
-  name: '痙攣', tags: TAGS.concat(['glitch']), w: 1, ae: 'glitchtick',
+  name: '痙攣', tags: ['glitch'], w: 1, ae: 'glitchtick',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), st = env.step, idx = indexOf(env, it), N = cutN(env), sz = it.size;
@@ -17748,7 +17748,7 @@ reg('hold', 'hrTwitch', {
 
 /* staring: now and then one glyph slowly tilts its head towards you, holds, and snaps back */
 reg('hold', 'hrStare', {
-  name: '見つめる字', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'drift',
+  name: '見つめる字', tags: ['emotional'], w: 0.8, ae: 'drift',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), idx = indexOf(env, it), N = cutN(env), per = 2, t = env.ltb - 0.3;
@@ -17762,7 +17762,7 @@ reg('hold', 'hrStare', {
 
 /* the late one: the line sways together, one glyph follows a moment too late */
 reg('hold', 'hrLagOne', {
-  name: '遅れる一字', tags: TAGS.concat(['calm']), w: 0.8, ae: 'drift',
+  name: '遅れる一字', tags: ['calm'], w: 0.8, ae: 'drift',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), idx = indexOf(env, it), N = cutN(env), sz = it.size, t = env.ltb, late = J.h(cs, 121) % N;
@@ -17774,7 +17774,7 @@ reg('hold', 'hrLagOne', {
 
 /* failing light: the words buzz, dim and drop out for a frame or two */
 reg('hold', 'hrFlickerLight', {
-  name: '切れかけの灯', tags: TAGS.concat(['glitch', 'emotional']), w: 0.9, ae: 'glitchtick',
+  name: '切れかけの灯', tags: ['glitch', 'emotional'], w: 0.9, ae: 'glitchtick',
   apply(env, it, amt) {
     const k = amt * J.clamp(motionK(env), 0.4, 1.3); if (k < 0.02) return;
     const cs = cseed(env), st = env.step, run = st >> 1;
@@ -17791,7 +17791,7 @@ reg('hold', 'hrFlickerLight', {
 
 /* ink bleed: a dark halo seeps out of the letters and thin drips run down from some of them */
 reg('treat', 'hrInkBleed', {
-  name: '滲み垂れ', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'softShadow',
+  name: '滲み垂れ', tags: ['emotional'], w: 0.8, ae: 'softShadow',
   plan: rng => ({ drips: rng.range(0.25, 0.45), red: rng.chance(0.4) }),
   apply(env, it, P) {
     if (!alive(it)) return;
@@ -17823,7 +17823,7 @@ reg('treat', 'hrInkBleed', {
 
 /* eroded: letters worn away with pits and scratches in the background colour */
 reg('treat', 'hrEroded', {
-  name: '風化', tags: TAGS.concat(['editorial', 'graphic']), w: 0.8, ae: 'halftone',
+  name: '風化', tags: ['editorial', 'graphic'], w: 0.8, ae: 'halftone',
   plan: rng => ({ dens: rng.range(0.7, 1.2), scr: rng.chance(0.7) }),
   apply(env, it, P) {
     if (!alive(it)) return;
@@ -17851,7 +17851,7 @@ reg('treat', 'hrEroded', {
 
 /* redacted: a black bar covers part of the line and is pulled off later, leaving its outline */
 reg('treat', 'hrRedact', {
-  name: '黒塗り', tags: TAGS.concat(['editorial', 'graphic']), w: 0.7, ae: 'boxed',
+  name: '黒塗り', tags: ['editorial', 'graphic'], w: 0.7, ae: 'boxed',
   plan: rng => ({ at: rng.range(0.25, 0.5), frac: rng.range(0.3, 0.6), from: rng.range(0, 1) }),
   apply(env, it, P) {
     if (!alive(it)) return;
@@ -17883,7 +17883,7 @@ reg('treat', 'hrRedact', {
 
 /* double exposure: a second, fainter take of the line drifts out of register */
 reg('treat', 'hrDoubleExp', {
-  name: '二重露光', tags: TAGS.concat(['emotional', 'glitch']), w: 0.8, ae: 'echoOutline',
+  name: '二重露光', tags: ['emotional', 'glitch'], w: 0.8, ae: 'echoOutline',
   plan: rng => ({ amp: rng.range(0.18, 0.28), k: rng.range(1.03, 1.08) }),
   apply(env, it, P) {
     if (!alive(it)) return;
@@ -17903,9 +17903,9 @@ reg('treat', 'hrDoubleExp', {
 (() => {
 'use strict';
 const E = J.E;
-const P = 'horror';
-const TAGS = ['horror'];
-const reg = (g, key, def) => J.register(g, key, Object.assign({ set: 'horror' }, def), P);
+const P = 'extra';
+
+const reg = (g, key, def) => J.register(g, key, def, P);
 const clamp = J.clamp, TAU = J.TAU, DEG = J.DEG;
 
 /* ------------------------------------------------------------------ helpers */
@@ -17957,7 +17957,7 @@ const lamp = (t, seed, rate = 1) => {
 
 /* claw scratches: parallel jagged gouges scraped in around the words */
 reg('decor', 'hrScratches', {
-  name: '引っ掻き傷', tags: TAGS.concat(['glitch']), w: 0.9, layer: 'front', ae: 'slash',
+  name: '引っ掻き傷', tags: ['glitch'], w: 0.9, layer: 'front', ae: 'slash',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env), out = 1 - E.inCubic(env.pOut);
@@ -17986,7 +17986,7 @@ reg('decor', 'hrScratches', {
 
 /* sigil: a slow-turning ring of marks and a seven-pointed star drawn in faint lines behind the words */
 reg('decor', 'hrSigil', {
-  name: '魔法陣', tags: TAGS.concat(['graphic']), w: 0.7, layer: 'back', subtle: true, ae: 'rings',
+  name: '魔法陣', tags: ['graphic'], w: 0.7, layer: 'back', subtle: true, ae: 'rings',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -18014,7 +18014,7 @@ reg('decor', 'hrSigil', {
 
 /* the eye: a simple outline eye in a corner that opens, follows the words and blinks at the wrong moments */
 reg('decor', 'hrWatchEye', {
-  name: '見ている目', tags: TAGS.concat(['graphic']), w: 0.8, layer: 'front', ae: 'reticle',
+  name: '見ている目', tags: ['graphic'], w: 0.8, layer: 'front', ae: 'reticle',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -18042,7 +18042,7 @@ reg('decor', 'hrWatchEye', {
 
 /* static patches: small rectangles of TV snow flicker at the edges of the frame */
 reg('decor', 'hrStaticPatch', {
-  name: '砂嵐の欠片', tags: TAGS.concat(['glitch']), w: 0.8, layer: 'front', ae: 'glitchRects',
+  name: '砂嵐の欠片', tags: ['glitch'], w: 0.8, layer: 'front', ae: 'glitchRects',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H } = env, s = Pd.seed | 0, st = env.step, u = U(env), ctx = env.ctx;
@@ -18068,7 +18068,7 @@ reg('decor', 'hrStaticPatch', {
 
 /* light shaft: a slanted beam from a high window with dust hanging in it */
 reg('decor', 'hrDustBeam', {
-  name: '光の筋と埃', tags: TAGS.concat(['calm', 'emotional']), w: 0.8, layer: 'back', subtle: true, ae: 'sparks',
+  name: '光の筋と埃', tags: ['calm', 'emotional'], w: 0.8, layer: 'back', subtle: true, ae: 'sparks',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const { W, H, sc, ctx } = env, s = Pd.seed | 0, u = U(env);
@@ -18098,7 +18098,7 @@ reg('decor', 'hrDustBeam', {
 
 /* drips: dark ink running down from the top edge of the frame, slowly */
 reg('decor', 'hrDrips', {
-  name: '垂れる墨', tags: TAGS.concat(['emotional']), w: 0.8, layer: 'front', ae: 'blobs',
+  name: '垂れる墨', tags: ['emotional'], w: 0.8, layer: 'front', ae: 'blobs',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -18123,7 +18123,7 @@ reg('decor', 'hrDrips', {
 
 /* cracks: fine fractures creep out of a corner of the frame */
 reg('decor', 'hrCracks', {
-  name: 'ひび割れ', tags: TAGS.concat(['graphic', 'glitch']), w: 0.7, layer: 'front', ae: 'lineBurst',
+  name: 'ひび割れ', tags: ['graphic', 'glitch'], w: 0.7, layer: 'front', ae: 'lineBurst',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -18146,7 +18146,7 @@ reg('decor', 'hrCracks', {
 
 bgReg('hrFailingLamp', {
   ae: 'vignettePulse',
-  name: '切れかけの灯', tags: TAGS.concat(['emotional']), w: 0.9, subtle: true,
+  name: '切れかけの灯', tags: ['emotional'], w: 0.9, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), x: rng.range(0.35, 0.65), rate: rng.range(0.7, 1.3) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = env.t, u = U(env), lv = lamp(t, Pm.seed | 0, Pm.rate || 1), fi = E.outCubic(clamp(bgT(env) / 0.6));
@@ -18164,7 +18164,7 @@ bgReg('hrFailingLamp', {
 
 bgReg('hrCorridor', {
   ae: 'squareTunnel',
-  name: '暗い廊下', tags: TAGS.concat(['graphic']), w: 0.8,
+  name: '暗い廊下', tags: ['graphic'], w: 0.8,
   plan: rng => ({ seed: rng.int(1, 1e9), vx: rng.range(0.44, 0.56), vy: rng.range(0.44, 0.54), spd: rng.range(0.25, 0.45), doors: rng.chance(0.75) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = bgT(env), u = U(env), fi = E.outCubic(clamp(t / 0.6));
@@ -18206,7 +18206,7 @@ bgReg('hrCorridor', {
 
 bgReg('hrMold', {
   ae: 'meshBlobs',
-  name: '広がる染み', tags: TAGS.concat(['emotional']), w: 0.7, subtle: true,
+  name: '広がる染み', tags: ['emotional'], w: 0.7, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), n: rng.int(3, 5), k: rng.range(0.08, 0.14) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = bgT(env), u = U(env), s = Pm.seed | 0, k = Pm.k || 0.1;
@@ -18228,7 +18228,7 @@ bgReg('hrMold', {
 
 bgReg('hrDeadTrees', {
   ae: 'mountains',
-  name: '枯れ木の森', tags: TAGS.concat(['calm', 'emotional']), w: 0.7,
+  name: '枯れ木の森', tags: ['calm', 'emotional'], w: 0.7,
   plan: rng => ({ seed: rng.int(1, 1e9), n: rng.int(5, 8), fog: rng.range(0.1, 0.2) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = env.t, u = U(env), s = Pm.seed | 0, fi = E.outCubic(clamp(bgT(env) / 0.8));
@@ -18259,7 +18259,7 @@ const KM = env => clamp((env.fx.motion ?? 0.7) * 1.25, 0, 1.25);
 
 reg('cam', 'hrNervous', {
   ae: 'handheld',
-  name: '怯えた手持ち', tags: TAGS.concat(['glitch', 'emotional']), w: 0.9,
+  name: '怯えた手持ち', tags: ['glitch', 'emotional'], w: 0.9,
   plan: rng => ({ f: rng.range(0.9, 1.3), jerk: rng.range(0.6, 1) }),
   get: (env, Pm) => {
     const K = KM(env), f = Pm.f || 1, t = env.lt, sd = env.cut.seed | 0;
@@ -18277,7 +18277,7 @@ reg('cam', 'hrNervous', {
 
 reg('cam', 'hrDutchSnap', {
   ae: 'dutch',
-  name: '不意の傾き', tags: TAGS.concat(['emotional', 'graphic']), w: 0.7, strong: true,
+  name: '不意の傾き', tags: ['emotional', 'graphic'], w: 0.7, strong: true,
   plan: rng => ({ at: rng.range(0.45, 0.65), a: rng.range(3, 4.8) * rng.pick([1, -1]) }),
   get: (env, Pm) => {
     const K = KM(env), d = env.cut.dur, u = clamp(env.lt / Math.max(0.3, d));
@@ -18291,7 +18291,7 @@ const fx = (k, d) => reg('fx', k, Object.assign({}, d, { draw(ctx, ev, k2, I) { 
 
 /* one frame of a zoomed, red-stained negative */
 fx('hrSubliminal', {
-  name: 'サブリミナル', tags: TAGS.concat(['glitch']), w: 0.6, dur: 2, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'invert',
+  name: 'サブリミナル', tags: ['glitch'], w: 0.6, dur: 2, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'invert',
   draw(ctx, ev, k, I) {
     const { cw, ch, S, sc } = I; if (!S) return;
     if (k > 0.55) return;
@@ -18304,7 +18304,7 @@ fx('hrSubliminal', {
 
 /* the picture tears, drops to black with a signal-lost caption, and rolls back in */
 fx('hrSignalLoss', {
-  name: '映像の途切れ', tags: TAGS.concat(['glitch', 'editorial']), w: 0.7, dur: 9, pre: 3, amp: 1, glitchy: true, scratch: true, ae: 'blackFrame',
+  name: '映像の途切れ', tags: ['glitch', 'editorial'], w: 0.7, dur: 9, pre: 3, amp: 1, glitchy: true, scratch: true, ae: 'blackFrame',
   draw(ctx, ev, k, I) {
     const { cw, ch, S } = I; if (!S) return;
     const s = evS(ev), st = I.step * 7 + s;
@@ -18335,7 +18335,7 @@ fx('hrSignalLoss', {
 
 /* something tall and dark crosses the frame in a few frames */
 fx('hrPassingShadow', {
-  name: '横切る影', tags: TAGS.concat(['emotional']), w: 0.5, dur: 5, amp: 1, mid: true, ae: 'flash',
+  name: '横切る影', tags: ['emotional'], w: 0.5, dur: 5, amp: 1, mid: true, ae: 'flash',
   draw(ctx, ev, k, I) {
     const { cw, ch } = I, s = evS(ev), dir = J.r(s, 1) < 0.5 ? 1 : -1, M = Math.min(cw, ch);
     const x = dir > 0 ? J.lerp(-cw * 0.25, cw * 1.25, k) : J.lerp(cw * 1.25, -cw * 0.25, k);
@@ -18362,7 +18362,7 @@ const trReg = (k, d) => reg('trans', k, Object.assign({}, d, {
 
 /* static cut: the old shot drowns in snow, the new one surfaces out of it */
 trReg('hrStaticCut', {
-  name: '砂嵐カット', tags: TAGS.concat(['glitch']), w: 0.9, dur: 0.4, ae: 'pixelate',
+  name: '砂嵐カット', tags: ['glitch'], w: 0.9, dur: 0.4, ae: 'pixelate',
   plan: rng => ({ roll: rng.chance(0.6) }),
   draw(ctx, A, B, p, I, Pm) {
     const { cw, ch } = I, st = I.step, src = p < 0.5 ? A : B;
@@ -18378,7 +18378,7 @@ trReg('hrStaticCut', {
 
 /* blink: eyelids close on the old shot and open on the new one */
 trReg('hrBlink', {
-  name: 'まばたき', tags: TAGS.concat(['emotional']), w: 0.8, dur: 0.45, ae: 'irisOpen',
+  name: 'まばたき', tags: ['emotional'], w: 0.8, dur: 0.45, ae: 'irisOpen',
   plan: rng => ({ half: rng.chance(0.3) }),
   draw(ctx, A, B, p, I, Pm) {
     const { cw, ch } = I, src = p < 0.5 ? A : B;
@@ -43711,8 +43711,8 @@ for (const k of Object.keys(H)) J.register('hold', k, H[k], P);
 (() => {
 'use strict';
 const E = J.E;
-const P = 'x2horrorA';
-const TAGS = ['horror'];
+const P = 'x2atmosphereA';
+
 const clamp = J.clamp, lerp = J.lerp, TAU = J.TAU, DEG = J.DEG;
 const regL = (key, def) => J.register('layout', key, def, P);
 const regD = (key, def) => J.register('decor', key, def, P);
@@ -43774,7 +43774,7 @@ const linesOf = (env, raw, perL, perP) => J.splitLines(raw, isPort(env) ? perP :
 
 /* 1. keyhole: the line sits in the round head of a keyhole cut out of the dark; the hole drifts, something walks past inside */
 regL('hzKeyhole', {
-  name: '鍵穴', en: 'Keyhole', tags: TAGS.concat(['graphic']), w: 0.9, busy: true, ae: 'circle', fits: n => n >= 1 && n <= 16,
+  name: '鍵穴', en: 'Keyhole', tags: ['graphic'], w: 0.9, busy: true, ae: 'circle', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), sh: rng.range(0.36, 0.6), dir: rng.pick([-1, 1]), dr: rng.range(0.5, 1), pass: rng.chance(0.85) };
   },
@@ -43817,7 +43817,7 @@ regL('hzKeyhole', {
 
 /* 2. the room that is too big: a small line pressed against one wall, the rest is an empty room with a door at the far end */
 regL('hzEmptyRoom', {
-  name: '広すぎる部屋', en: 'Empty Room', tags: TAGS.concat(['calm', 'editorial']), w: 1, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '広すぎる部屋', en: 'Empty Room', tags: ['calm', 'editorial'], w: 1, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'body'])), side: rng.pick([-1, 1]), vy: rng.range(-1, 1), door: rng.chance(0.85), open: rng.range(0.3, 0.6) };
   },
@@ -43853,7 +43853,7 @@ regL('hzEmptyRoom', {
 
 /* 3. the same line again and again — and one copy is wrong */
 regL('hzWrongCopy', {
-  name: '一行だけ違う', en: 'Wrong Copy', tags: TAGS.concat(['glitch', 'graphic']), w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
+  name: '一行だけ違う', en: 'Wrong Copy', tags: ['glitch', 'graphic'], w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), k: rng.int(3, 5), wr: rng(), kind: rng.pick(['mirror', 'reverse', 'drop', 'flip']), acc: rng.chance(0.55), gi: rng() };
   },
@@ -43894,7 +43894,7 @@ regL('hzWrongCopy', {
 
 /* 4. a sign hanging from the ceiling — one of its wires has snapped, it hangs crooked and creaks */
 regL('hzHangSign', {
-  name: '傾いた吊り看板', en: 'Crooked Sign', tags: TAGS.concat(['graphic', 'emotional']), w: 0.9, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
+  name: '傾いた吊り看板', en: 'Crooked Sign', tags: ['graphic', 'emotional'], w: 0.9, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), v: rng.pick(['snap', 'snap', 'two']), side: rng.pick([-1, 1]), amp: rng.range(0.7, 1.2), tilt: rng.range(5, 8.5), ph: rng.range(0, 6) };
   },
@@ -43943,7 +43943,7 @@ regL('hzHangSign', {
 
 /* 5. the floor indicator: the light travels along the floors and stops where there is no floor */
 regL('hzElevator', {
-  name: '存在しない階', en: 'Wrong Floor', tags: TAGS.concat(['graphic', 'editorial']), w: 0.9, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '存在しない階', en: 'Wrong Floor', tags: ['graphic', 'editorial'], w: 0.9, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), v: rng.pick(['gap', 'beyond', 'below']), n0: rng.int(5, 7), stop: rng.range(0.4, 0.55) };
   },
@@ -43995,7 +43995,7 @@ regL('hzElevator', {
 
 /* 6. the line over dark water: its reflection arrives late, ripples, and once moves by itself */
 regL('hzReflection', {
-  name: '遅れる水鏡', en: 'Late Reflection', tags: TAGS.concat(['emotional', 'calm']), w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
+  name: '遅れる水鏡', en: 'Late Reflection', tags: ['emotional', 'calm'], w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), lag: rng.range(0.4, 0.8), rip: rng.range(0.7, 1.3), odd: rng.chance(0.7), at: rng.range(0.45, 0.7), dir: rng.pick([-1, 1]) };
   },
@@ -44039,7 +44039,7 @@ regL('hzReflection', {
 
 /* 7. a fogged window: the line is wiped into the condensation with a finger and starts to run */
 regL('hzFogWindow', {
-  name: '曇り窓の指文字', en: 'Fogged Window', tags: TAGS.concat(['emotional']), w: 0.9, busy: true, treat: 'safe', ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '曇り窓の指文字', en: 'Fogged Window', tags: ['emotional'], w: 0.9, busy: true, treat: 'safe', ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: handOf(rng, st), bar: rng.range(0.22, 0.3), drip: rng.range(0.45, 0.9), tilt: rng.range(-2.5, 2.5) };
   },
@@ -44084,7 +44084,7 @@ regL('hzFogWindow', {
 
 /* 8. a voicemail from a number that does not exist: card with an unknown caller, a waveform with a dead stretch, the line as the message */
 regL('hzVoicemail', {
-  name: '非通知の留守電', en: 'Unknown Voicemail', tags: TAGS.concat(['editorial', 'glitch']), w: 0.9, treat: 'safe', ae: 'pill', fits: n => n >= 1 && n <= 16,
+  name: '非通知の留守電', en: 'Unknown Voicemail', tags: ['editorial', 'glitch'], w: 0.9, treat: 'safe', ae: 'pill', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['body', 'serif', 'display'])), hh: rng.int(2, 4), mm: rng.int(0, 59), z0: rng.range(0.3, 0.55), zw: rng.range(0.12, 0.22), gl: rng.range(0.45, 0.75) };
   },
@@ -44134,7 +44134,7 @@ regL('hzVoicemail', {
 
 /* 9. under a street lamp: the line stands in the cone of the only light, everything else is night, and the lamp is failing */
 regL('hzStreetLamp', {
-  name: '街灯の下', en: 'Street Lamp', tags: TAGS.concat(['emotional', 'calm']), w: 1, busy: true, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '街灯の下', en: 'Street Lamp', tags: ['emotional', 'calm'], w: 1, busy: true, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), side: rng.pick([-1, 1]), rate: rng.range(0.4, 0.9), moths: rng.int(3, 6) };
   },
@@ -44187,7 +44187,7 @@ regL('hzStreetLamp', {
 
 /* 10. a note torn in two: the pieces start joined, tear apart and lie crooked, the line split between them */
 regL('hzTornNote', {
-  name: '破れた書き置き', en: 'Torn Note', tags: TAGS.concat(['emotional', 'editorial']), w: 1, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
+  name: '破れた書き置き', en: 'Torn Note', tags: ['emotional', 'editorial'], w: 1, treat: 'safe', ae: 'labels', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: handOf(rng, st), rotA: rng.range(-4.5, -1.5), rotB: rng.range(2, 5.5), dx: rng.range(0.02, 0.045), side: rng.pick([-1, 1]), rule: rng.chance(0.6) };
   },
@@ -44243,7 +44243,7 @@ regL('hzTornNote', {
 
 /* 11. the strip of light under a door — and two shadows that walk into it and stop */
 regL('hzUnderDoor', {
-  name: '扉の下の影', en: 'Under the Door', tags: TAGS.concat(['emotional', 'graphic']), w: 1, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '扉の下の影', en: 'Under the Door', tags: ['emotional', 'graphic'], w: 1, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), from: rng.pick([-1, 1]), at: rng.range(0.28, 0.42), knob: rng.pick([-1, 1]), fx: rng.range(-0.18, 0.18) };
   },
@@ -44290,7 +44290,7 @@ regL('hzUnderDoor', {
 
 /* 12. seen from inside a closet: horizontal slats open just enough to read the line, and someone walks past outside */
 regL('hzSlats', {
-  name: '鎧戸の隙間', en: 'Through Slats', tags: TAGS.concat(['graphic', 'glitch']), w: 0.9, busy: true, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '鎧戸の隙間', en: 'Through Slats', tags: ['graphic', 'glitch'], w: 0.9, busy: true, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display'])), duty: rng.range(0.26, 0.33), at: rng.range(0.35, 0.6), dir: rng.pick([-1, 1]), pass: rng.chance(0.85) };
   },
@@ -44321,7 +44321,7 @@ regL('hzSlats', {
 
 /* 13. a clock that has stopped: the second hand keeps trying the same second; the line stands beside the dial */
 regL('hzStoppedClock', {
-  name: '止まった時計', en: 'Stopped Clock', tags: TAGS.concat(['editorial', 'calm']), w: 0.9, ae: 'mixed', fits: n => n >= 1 && n <= 16,
+  name: '止まった時計', en: 'Stopped Clock', tags: ['editorial', 'calm'], w: 0.9, ae: 'mixed', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), hh: rng.int(1, 11), mm: rng.int(3, 57), ss: rng.int(5, 50), stick: rng.range(0.25, 0.45), flip: rng.chance(0.5), roman: rng.chance(0.5) };
   },
@@ -44357,7 +44357,7 @@ regL('hzStoppedClock', {
 
 /* 14. closer after every blink: a far figure on an empty floor; each time the light drops out it is standing nearer */
 regL('hzCloser', {
-  name: '近づく人影', en: 'Closer Each Blink', tags: TAGS.concat(['emotional']), w: 0.8, ae: 'center', fits: n => n >= 1 && n <= 16,
+  name: '近づく人影', en: 'Closer Each Blink', tags: ['emotional'], w: 0.8, ae: 'center', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['serif', 'display'])), side: rng.pick([-1, 1]), k: rng.int(3, 4), vx: rng.range(0.42, 0.58) };
   },
@@ -44399,7 +44399,7 @@ regL('hzCloser', {
 
 /* 15. stairs going down: each line of the lyric on a lower, smaller step; below them the steps go dark — and something is climbing */
 regL('hzStairs', {
-  name: '下りていく階段', en: 'Stairs Down', tags: TAGS.concat(['graphic', 'emotional']), w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
+  name: '下りていく階段', en: 'Stairs Down', tags: ['graphic', 'emotional'], w: 1, ae: 'stack', fits: n => n >= 1 && n <= 16,
   plan(rng, cut, st) {
     return { font: rng.pick(fontsOf(st, ['display', 'serif'])), q: rng.range(0.82, 0.87), climb: rng.chance(0.85), at: rng.range(0.25, 0.4), vx: rng.range(-0.04, 0.04) };
   },
@@ -44447,7 +44447,7 @@ regL('hzStairs', {
 
 /* pairs of small lights far from the words: they open late, blink, and are shut again before the cut ends */
 regD('hzPairEyes', {
-  name: '闇の中の目', en: 'Eyes in the Dark', tags: TAGS.concat(['emotional']), w: 1, layer: 'front', subtle: true, ae: 'dots',
+  name: '闇の中の目', en: 'Eyes in the Dark', tags: ['emotional'], w: 1, layer: 'front', subtle: true, ae: 'dots',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { sc } = env, s = Pd.seed | 0, u = U(env), n = 1 + (Pd.n | 0);
@@ -44470,7 +44470,7 @@ regD('hzPairEyes', {
 
 /* a head-shaped shadow leaning in from the side edge; it pulls back the moment anything changes */
 regD('hzPeeker', {
-  name: '覗き込む影', en: 'Peeking Shape', tags: TAGS.concat(['emotional', 'graphic']), w: 0.8, layer: 'front', ae: 'shapes',
+  name: '覗き込む影', en: 'Peeking Shape', tags: ['emotional', 'graphic'], w: 0.8, layer: 'front', ae: 'shapes',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env), ctx = env.ctx, dir = Pd.right ? -1 : 1;
@@ -44496,7 +44496,7 @@ regD('hzPeeker', {
 
 /* wet footprints that come towards the words one step at a time and stop short of them */
 regD('hzFootprints', {
-  name: '近づく足跡', en: 'Footprints', tags: TAGS.concat(['emotional']), w: 0.9, layer: 'back', subtle: true, ae: 'dots',
+  name: '近づく足跡', en: 'Footprints', tags: ['emotional'], w: 0.9, layer: 'back', subtle: true, ae: 'dots',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env), ctx = env.ctx, out = 1 - E.inCubic(env.pOut);
@@ -44521,7 +44521,7 @@ regD('hzFootprints', {
 
 /* a glyph of the line turns up somewhere it should not be — mirrored, faint, twitching */
 regD('hzStrayGlyph', {
-  name: 'はぐれた一字', en: 'Stray Glyph', tags: TAGS.concat(['glitch']), w: 0.8, layer: 'front', ae: 'shapes',
+  name: 'はぐれた一字', en: 'Stray Glyph', tags: ['glitch'], w: 0.8, layer: 'front', ae: 'shapes',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { sc } = env, s = Pd.seed | 0, u = U(env);
@@ -44544,7 +44544,7 @@ regD('hzStrayGlyph', {
 
 /* long shadow fingers that creep out of a corner towards the words and stop just short of them */
 regD('hzFingers', {
-  name: '忍び寄る指', en: 'Creeping Fingers', tags: TAGS.concat(['emotional', 'graphic']), w: 0.8, layer: 'front', ae: 'bars',
+  name: '忍び寄る指', en: 'Creeping Fingers', tags: ['emotional', 'graphic'], w: 0.8, layer: 'front', ae: 'bars',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -44570,7 +44570,7 @@ regD('hzFingers', {
 
 /* handprints on the glass: pale smears pressed against the frame one after another, slowly running */
 regD('hzHandprints', {
-  name: '窓の手形', en: 'Handprints', tags: TAGS.concat(['emotional']), w: 0.7, layer: 'front', ae: 'blobs',
+  name: '窓の手形', en: 'Handprints', tags: ['emotional'], w: 0.7, layer: 'front', ae: 'blobs',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { sc } = env, s = Pd.seed | 0, u = U(env), ctx = env.ctx, out = 1 - E.inCubic(env.pOut);
@@ -44603,7 +44603,7 @@ regD('hzHandprints', {
 
 /* a bare bulb on a cord at the top of the frame: it swings, stutters and goes out before the cut does */
 regD('hzBareBulb', {
-  name: '揺れる裸電球', en: 'Bare Bulb', tags: TAGS.concat(['emotional']), w: 0.9, layer: 'front', ae: 'shapes',
+  name: '揺れる裸電球', en: 'Bare Bulb', tags: ['emotional'], w: 0.9, layer: 'front', ae: 'shapes',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, sc } = env, s = Pd.seed | 0, u = U(env), ctx = env.ctx;
@@ -44634,7 +44634,7 @@ regD('hzBareBulb', {
 
 /* a small door at the edge of the frame that opens by itself, a little, and is shut when the cut leaves */
 regD('hzDoorAjar', {
-  name: '開きかけの扉', en: 'Door Ajar', tags: TAGS.concat(['emotional', 'graphic']), w: 0.8, layer: 'front', ae: 'shapes',
+  name: '開きかけの扉', en: 'Door Ajar', tags: ['emotional', 'graphic'], w: 0.8, layer: 'front', ae: 'shapes',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env);
@@ -44657,7 +44657,7 @@ regD('hzDoorAjar', {
 
 /* a cobweb spun into a top corner, thread by thread, with one line let down from it */
 regD('hzCobweb', {
-  name: '隅の蜘蛛の巣', en: 'Cobweb', tags: TAGS.concat(['calm', 'graphic']), w: 0.9, layer: 'front', subtle: true, ae: 'leaders',
+  name: '隅の蜘蛛の巣', en: 'Cobweb', tags: ['calm', 'graphic'], w: 0.9, layer: 'front', subtle: true, ae: 'leaders',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env), out = 1 - E.inCubic(env.pOut);
@@ -44697,7 +44697,7 @@ regD('hzCobweb', {
 
 /* old film: hairline scratches that stay for a few frames, and dirt that jumps around the edges */
 regD('hzFilmDirt', {
-  name: '古いフィルムの傷', en: 'Film Dirt', tags: TAGS.concat(['glitch', 'editorial']), w: 0.9, layer: 'front', subtle: true, ae: 'slash',
+  name: '古いフィルムの傷', en: 'Film Dirt', tags: ['glitch', 'editorial'], w: 0.9, layer: 'front', subtle: true, ae: 'slash',
   draw(env, bb0, Pd) {
     if (env.pass !== 'main') return;
     const bb = center(env, bb0), { W, H, sc } = env, s = Pd.seed | 0, u = U(env), st = env.step;
@@ -44752,7 +44752,7 @@ const vign = (env, ctx, a, r0 = 0.3) => {
 
 /* banks of fog sliding past each other at different heights and speeds */
 regB('hzFogBanks', {
-  name: '流れる霧', en: 'Drifting Fog', tags: TAGS.concat(['calm', 'emotional']), w: 1, subtle: true,
+  name: '流れる霧', en: 'Drifting Fog', tags: ['calm', 'emotional'], w: 1, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), n: rng.int(4, 6), sp: rng.range(0.6, 1.3), a: rng.range(0.1, 0.15) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = env.t, u = U(env), s = Pm.seed | 0, fi = E.outCubic(clamp(bgT(env) / 1));
@@ -44773,7 +44773,7 @@ regB('hzFogBanks', {
 
 /* one hanging light swinging slowly: its cone sweeps the room and the dark follows it */
 regB('hzSwingLight', {
-  name: '揺れる灯り', en: 'Swinging Light', tags: TAGS.concat(['emotional']), w: 0.9,
+  name: '揺れる灯り', en: 'Swinging Light', tags: ['emotional'], w: 0.9,
   plan: rng => ({ seed: rng.int(1, 1e9), x: rng.range(0.38, 0.62), amp: rng.range(11, 18), w: rng.range(0.55, 0.85), half: rng.range(13, 18) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, t = env.t, u = U(env), s = Pm.seed | 0, fi = E.outCubic(clamp(bgT(env) / 0.8));
@@ -44800,7 +44800,7 @@ regB('hzSwingLight', {
 
 /* a row of houses far away: their windows go dark one after another until a single one is left, and then that one too */
 regB('hzFarWindows', {
-  name: '消える窓明かり', en: 'Windows Going Out', tags: TAGS.concat(['calm', 'emotional']), w: 0.9, subtle: true,
+  name: '消える窓明かり', en: 'Windows Going Out', tags: ['calm', 'emotional'], w: 0.9, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), n: rng.int(6, 9), per: rng.range(20, 28), keep: rng.int(0, 8) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, u = U(env), s = Pm.seed | 0, t = bgT(env), fi = E.outCubic(clamp(t / 0.8)), per = Pm.per || 24, cyc = wrap(t, per), st = Math.floor(env.t * 24);
@@ -44829,7 +44829,7 @@ regB('hzFarWindows', {
 
 /* car lights from the street: a window-shaped patch of light slides across the wall, stretches and is gone; then nothing for a while */
 regB('hzHeadlights', {
-  name: '通り過ぎる光', en: 'Passing Headlights', tags: TAGS.concat(['calm', 'emotional']), w: 0.9, subtle: true,
+  name: '通り過ぎる光', en: 'Passing Headlights', tags: ['calm', 'emotional'], w: 0.9, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), per: rng.range(6.5, 9.5), y: rng.range(0.34, 0.5), dir: rng.pick([-1, 1]), a: rng.range(0.1, 0.15), cols: rng.int(2, 3) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, u = U(env), t = bgT(env), fi = E.outCubic(clamp(t / 0.6)), per = Pm.per || 8, D = 3.3, dir = Pm.dir || 1;
@@ -44851,7 +44851,7 @@ regB('hzHeadlights', {
 
 /* a corridor of ceiling lights: they die one by one from the far end towards you, the dark holds, then they all come back */
 regB('hzHallLights', {
-  name: '消えていく照明', en: 'Lights Going Out', tags: TAGS.concat(['graphic', 'emotional']), w: 0.9,
+  name: '消えていく照明', en: 'Lights Going Out', tags: ['graphic', 'emotional'], w: 0.9,
   plan: rng => ({ seed: rng.int(1, 1e9), vx: rng.range(0.42, 0.58), n: rng.int(7, 9), per: rng.range(12, 16) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, u = U(env), s = Pm.seed | 0, t = bgT(env), fi = E.outCubic(clamp(t / 0.7)), per = Pm.per || 14, cyc = wrap(t, per), st = Math.floor(env.t * 24);
@@ -44884,7 +44884,7 @@ regB('hzHallLights', {
 
 /* power lines at dusk: sagging wires between two poles, and the small dark shapes sitting on them leave one at a time */
 regB('hzWires', {
-  name: 'たるんだ電線', en: 'Sagging Wires', tags: TAGS.concat(['calm', 'emotional']), w: 0.8, subtle: true,
+  name: 'たるんだ電線', en: 'Sagging Wires', tags: ['calm', 'emotional'], w: 0.8, subtle: true,
   plan: rng => ({ seed: rng.int(1, 1e9), n: rng.int(3, 4), birds: rng.int(5, 8), per: rng.range(20, 28), x1: rng.range(0.1, 0.2), x2: rng.range(0.74, 0.86), y: rng.range(0.16, 0.26) }),
   draw(env, Pm, ctx) {
     const { W, H, sc } = env, u = U(env), s = Pm.seed | 0, tt = env.t, t = bgT(env), fi = E.outCubic(clamp(t / 0.8)), per = Pm.per || 24, cyc = wrap(t, per);
@@ -44927,8 +44927,8 @@ regB('hzWires', {
 (() => {
 'use strict';
 const E = J.E;
-const P = 'x2horrorB';
-const TAGS = ['horror'];
+const P = 'x2atmosphereB';
+
 const clamp = J.clamp, lerp = J.lerp, TAU = J.TAU;
 const reg = (g, key, def) => J.register(g, key, def, P);
 const HIDE = Object.freeze({ hide: true });
@@ -44990,7 +44990,7 @@ const ahr = (k, a, b) => (k < a ? E.outCubic(k / a) : k > b ? 1 - E.inOutCubic((
 
 /* already there: the line was standing in the dark all along; patches of it brighten at their own pace */
 reg('enter', 'hzAlreadyThere', {
-  name: '闇に居た', en: 'Already There', tags: TAGS.concat(['emotional', 'calm']), w: 1.3, ae: 'blur', minDur: 0.9,
+  name: '闇に居た', en: 'Already There', tags: ['emotional', 'calm'], w: 1.3, ae: 'blur', minDur: 0.9,
   inDur: dur => clamp(dur * 0.5, 0.6, 1.4),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), c0 = colOf(it), dk = mixC(c0, env.sc.bg, 0.78), on = Math.min(1, p / 0.1);
@@ -45007,7 +45007,7 @@ reg('enter', 'hzAlreadyThere', {
 
 /* while unwatched: glyphs turn up far apart from each other, never where the eye just was; each one is faint until the next arrives */
 reg('enter', 'hzUnwatched', {
-  name: '目を離した隙', en: 'While Unwatched', tags: TAGS.concat(['editorial']), w: 1, ae: 'type', minDur: 0.9,
+  name: '目を離した隙', en: 'While Unwatched', tags: ['editorial'], w: 1, ae: 'type', minDur: 0.9,
   inDur: dur => clamp(dur * 0.55, 0.55, 1.5),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), sz = it.size;
@@ -45026,7 +45026,7 @@ reg('enter', 'hzUnwatched', {
 
 /* unsteady hand: the outlines are traced in fits and starts by a trembling hand, and only then filled */
 reg('enter', 'hzShakyHand', {
-  name: '震える筆跡', en: 'Unsteady Hand', tags: TAGS.concat(['emotional', 'editorial']), w: 0.9, ae: 'wipe', minDur: 1,
+  name: '震える筆跡', en: 'Unsteady Hand', tags: ['emotional', 'editorial'], w: 0.9, ae: 'wipe', minDur: 1,
   inDur: dur => clamp(dur * 0.55, 0.7, 1.5),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, u = p / 0.8;
@@ -45043,7 +45043,7 @@ reg('enter', 'hzShakyHand', {
 
 /* seeping up: each glyph soaks up from under the floor at its own rate, stalls halfway, then comes through */
 reg('enter', 'hzFloorSeep', {
-  name: '床下から滲む', en: 'Seeping Up', tags: TAGS.concat(['emotional']), w: 1, ae: 'wipe', minDur: 0.8,
+  name: '床下から滲む', en: 'Seeping Up', tags: ['emotional'], w: 1, ae: 'wipe', minDur: 0.8,
   inDur: dur => clamp(dur * 0.5, 0.55, 1.3),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, c0 = colOf(it), dk = mixC(c0, env.sc.bg, 0.6);
@@ -45061,7 +45061,7 @@ reg('enter', 'hzFloorSeep', {
 
 /* too close: it is suddenly there, a step nearer than it should be, stares, then backs off in three stiff steps */
 reg('enter', 'hzTooClose', {
-  name: '近すぎる', en: 'Too Close', tags: TAGS.concat(['glitch', 'graphic']), w: 0.9, ae: 'zoom', minDur: 0.9,
+  name: '近すぎる', en: 'Too Close', tags: ['glitch', 'graphic'], w: 0.9, ae: 'zoom', minDur: 0.9,
   inDur: dur => clamp(dur * 0.45, 0.55, 1.1),
   apply(env, it, p) {
     const lv = [1.12, 1.07, 1.03, 1], at = [0.5, 0.68, 0.86];
@@ -45074,7 +45074,7 @@ reg('enter', 'hzTooClose', {
 
 /* one upside down: the line fades up with one glyph hanging head-down; it notices late and turns itself right */
 reg('enter', 'hzWrongGlyph', {
-  name: '逆さの一字', en: 'One Upside Down', tags: TAGS.concat(['glitch', 'editorial']), w: 0.9, ae: 'flicker', minDur: 0.9,
+  name: '逆さの一字', en: 'One Upside Down', tags: ['glitch', 'editorial'], w: 0.9, ae: 'flicker', minDur: 0.9,
   inDur: dur => clamp(dur * 0.5, 0.6, 1.2),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), ord = orderOf(env, it), sz = it.size, st = env.step, acc = env.sc.accent;
@@ -45094,7 +45094,7 @@ reg('enter', 'hzWrongGlyph', {
 
 /* from scratches: every glyph starts as a thin slanted scratch that is drawn, then swells into the letter */
 reg('enter', 'hzFromScratch', {
-  name: '掻き傷から', en: 'From Scratches', tags: TAGS.concat(['graphic', 'glitch']), w: 1, ae: 'stretch',
+  name: '掻き傷から', en: 'From Scratches', tags: ['graphic', 'glitch'], w: 1, ae: 'stretch',
   inDur: dur => clamp(dur * 0.42, 0.4, 0.95),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it);
@@ -45112,7 +45112,7 @@ reg('enter', 'hzFromScratch', {
 
 /* crooked rise: the glyphs creep up dim and out of true, and at the very end they all click into place at once */
 reg('enter', 'hzLateSnap', {
-  name: 'ずれて昇る', en: 'Crooked Rise', tags: TAGS.concat(['emotional', 'graphic']), w: 1.1, ae: 'pop', minDur: 0.8,
+  name: 'ずれて昇る', en: 'Crooked Rise', tags: ['emotional', 'graphic'], w: 1.1, ae: 'pop', minDur: 0.8,
   inDur: dur => clamp(dur * 0.5, 0.55, 1.3),
   apply(env, it, p) {
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, at = 0.86;
@@ -45126,7 +45126,7 @@ reg('enter', 'hzLateSnap', {
 
 /* second pass: a beam of light crosses and shows the words for a moment; dark again; when it comes back they stay */
 reg('enter', 'hzLampSweep', {
-  name: '灯りが二度', en: 'Second Pass', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'wipe', minDur: 1.1,
+  name: '灯りが二度', en: 'Second Pass', tags: ['emotional', 'graphic'], w: 0.9, ae: 'wipe', minDur: 1.1,
   inDur: dur => clamp(dur * 0.55, 0.8, 1.6),
   apply(env, it, p) {
     const W = env.W, H = env.H, xa = -0.14 * W, xb = 1.14 * W, bw = W * 0.13, sx = it.sx || 1, sy = it.sy || 1;
@@ -45147,7 +45147,7 @@ reg('enter', 'hzLampSweep', {
 
 /* out of the light: the line sinks while the edge of the dark comes down over it from above */
 reg('exit', 'hzOutOfLight', {
-  name: '灯りの外へ', en: 'Out Of Light', tags: TAGS.concat(['emotional', 'calm']), w: 1.2, ae: 'wipe',
+  name: '灯りの外へ', en: 'Out Of Light', tags: ['emotional', 'calm'], w: 1.2, ae: 'wipe',
   outDur: dur => clamp(dur * 0.45, 0.5, 1.1),
   apply(env, it, p) {
     const bx = J.itemBox(it), sz = it.size, c0 = colOf(it), dk = nightC(env.sc);
@@ -45162,7 +45162,7 @@ reg('exit', 'hzOutOfLight', {
 
 /* taken: one after another, at uneven moments, a glyph is snatched sideways into the dark; the rest flinch */
 reg('exit', 'hzTaken', {
-  name: '攫われる', en: 'Taken', tags: TAGS.concat(['glitch', 'emotional']), w: 1.1, ae: 'scatter', minDur: 0.9,
+  name: '攫われる', en: 'Taken', tags: ['glitch', 'emotional'], w: 1.1, ae: 'scatter', minDur: 0.9,
   outDur: dur => clamp(dur * 0.48, 0.5, 1.2),
   apply(env, it, p) {
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), sz = it.size, st = env.step, W = env.W;
@@ -45182,7 +45182,7 @@ reg('exit', 'hzTaken', {
 
 /* thumb smear: three slow rubs back and forth; each one drags the ink sideways and leaves less of it */
 reg('exit', 'hzThumbSmear', {
-  name: '指で擦る', en: 'Thumb Smear', tags: TAGS.concat(['emotional', 'editorial']), w: 1, ae: 'blur', minDur: 0.9,
+  name: '指で擦る', en: 'Thumb Smear', tags: ['emotional', 'editorial'], w: 1, ae: 'blur', minDur: 0.9,
   outDur: dur => clamp(dur * 0.5, 0.6, 1.2),
   apply(env, it, p) {
     if (p >= 0.9) { it.alpha = 0; return; }
@@ -45196,7 +45196,7 @@ reg('exit', 'hzThumbSmear', {
 
 /* retinal burn: the words cut out, but their outline stays on the eye, swelling and paling */
 reg('exit', 'hzRetinal', {
-  name: '目に焼きつく', en: 'Retinal Burn', tags: TAGS.concat(['glitch', 'graphic']), w: 1, ae: 'blur',
+  name: '目に焼きつく', en: 'Retinal Burn', tags: ['glitch', 'graphic'], w: 1, ae: 'blur',
   outDur: dur => clamp(dur * 0.45, 0.5, 1.1),
   apply(env, it, p) {
     if (p < 0.06) return;
@@ -45212,7 +45212,7 @@ reg('exit', 'hzRetinal', {
 
 /* dragged off: something tugs the whole line towards a corner — a tug, a pause, a harder tug — and then it is gone */
 reg('exit', 'hzDragCorner', {
-  name: '隅へ引きずる', en: 'Dragged Off', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'drift', minDur: 1,
+  name: '隅へ引きずる', en: 'Dragged Off', tags: ['emotional', 'graphic'], w: 0.9, ae: 'drift', minDur: 1,
   outDur: dur => clamp(dur * 0.5, 0.6, 1.2),
   apply(env, it, p) {
     const cs = cseed(env), W = env.W, H = env.H, st = env.step;
@@ -45231,7 +45231,7 @@ reg('exit', 'hzDragCorner', {
 
 /* flatline: two beats, each weaker; then the line goes flat, holds as a thin trace, and shortens to nothing */
 reg('exit', 'hzFlatline', {
-  name: '心停止', en: 'Flatline', tags: TAGS.concat(['emotional', 'graphic']), w: 0.8, ae: 'shrink', minDur: 1,
+  name: '心停止', en: 'Flatline', tags: ['emotional', 'graphic'], w: 0.8, ae: 'shrink', minDur: 1,
   outDur: dur => clamp(dur * 0.5, 0.6, 1.2),
   apply(env, it, p) {
     const bump = (c, w) => Math.exp(-Math.pow((p - c) / w, 2));
@@ -45250,7 +45250,7 @@ reg('exit', 'hzFlatline', {
 
 /* the shadow leaves: the words fade where they stand while their shadow slips out from under them and walks off */
 reg('exit', 'hzShadowOff', {
-  name: '影だけ去る', en: 'Shadow Leaves', tags: TAGS.concat(['emotional']), w: 0.9, ae: 'drift', minDur: 1,
+  name: '影だけ去る', en: 'Shadow Leaves', tags: ['emotional'], w: 0.9, ae: 'drift', minDur: 1,
   outDur: dur => clamp(dur * 0.5, 0.6, 1.3),
   apply(env, it, p) {
     const cs = cseed(env), sz = it.size, a0 = it.alpha ?? 1, c0 = colOf(it);
@@ -45267,7 +45267,7 @@ reg('exit', 'hzShadowOff', {
 
 /* backing away: it retreats from you one stiff step at a time, smaller and dimmer, and after the last step it is not there */
 reg('exit', 'hzBackAway', {
-  name: '後ずさり', en: 'Backing Away', tags: TAGS.concat(['emotional', 'calm']), w: 1, ae: 'shrink', minDur: 0.9,
+  name: '後ずさり', en: 'Backing Away', tags: ['emotional', 'calm'], w: 1, ae: 'shrink', minDur: 0.9,
   outDur: dur => clamp(dur * 0.5, 0.55, 1.2),
   apply(env, it, p) {
     if (p >= 0.92) { it.alpha = 0; return; }
@@ -45286,7 +45286,7 @@ reg('exit', 'hzBackAway', {
 
 /* too-slow breath: a very long breath in, held with a faint tremor, and let go all at once */
 reg('hold', 'hzSlowBreath', {
-  name: '遅すぎる呼吸', en: 'Slow Breath', tags: TAGS.concat(['emotional', 'calm']), w: 1, ae: 'breathe',
+  name: '遅すぎる呼吸', en: 'Slow Breath', tags: ['emotional', 'calm'], w: 1, ae: 'breathe',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), per = 6.2, u = ((env.ltb / per + J.r(cs, 411) * 0.25) % 1 + 1) % 1;
@@ -45299,7 +45299,7 @@ reg('hold', 'hzSlowBreath', {
 
 /* lone tremor: everything is dead still except one glyph, which shivers in slow swells */
 reg('hold', 'hzLoneTremor', {
-  name: '一字の震え', en: 'Lone Tremor', tags: TAGS.concat(['glitch', 'emotional']), w: 1, ae: 'jitter',
+  name: '一字の震え', en: 'Lone Tremor', tags: ['glitch', 'emotional'], w: 1, ae: 'jitter',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), N = cutN(env), idx = indexOf(env, it), sz = it.size, st = env.step, target = J.h(cs, 421) % N;
@@ -45313,7 +45313,7 @@ reg('hold', 'hzLoneTremor', {
 
 /* something passes: an unseen thing moves along the line; where it is, the glyphs dim and lean out of its way */
 reg('hold', 'hzPassing', {
-  name: '何かが通る', en: 'Something Passes', tags: TAGS.concat(['emotional']), w: 1.1, ae: 'wave',
+  name: '何かが通る', en: 'Something Passes', tags: ['emotional'], w: 1.1, ae: 'wave',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02) return;
     const cs = cseed(env), W = env.W, per = 3.6, T = env.ltb / per + J.r(cs, 431) * 0.4, cyc = Math.floor(T), u = (T - cyc) / 0.62;
@@ -45331,7 +45331,7 @@ reg('hold', 'hzPassing', {
 
 /* fading presence: each glyph is, at its own slow pace, a little less there — and then back */
 reg('hold', 'hzPresence', {
-  name: '薄れる気配', en: 'Fading Presence', tags: TAGS.concat(['calm', 'emotional']), w: 0.9, ae: 'breathe',
+  name: '薄れる気配', en: 'Fading Presence', tags: ['calm', 'emotional'], w: 0.9, ae: 'breathe',
   apply(env, it, amt) {
     const k = amt * clamp(motionK(env), 0.5, 1.2); if (k < 0.02) return;
     const cs = cseed(env), idx = indexOf(env, it), sz = it.size, t = env.ltb * 0.42, kk = Math.min(1, k);
@@ -45344,7 +45344,7 @@ reg('hold', 'hzPresence', {
 
 /* looming shadow: a larger, faint copy slowly rises up behind the words, and drops away the moment it is noticed */
 reg('hold', 'hzLoom', {
-  name: '背後の影', en: 'Looming Shadow', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'drift',
+  name: '背後の影', en: 'Looming Shadow', tags: ['emotional', 'graphic'], w: 0.9, ae: 'drift',
   apply(env, it, amt) {
     const k = amt * motionK(env); if (k < 0.02 || it.fill === false || (it.alpha ?? 1) < 0.5) return;
     const cs = cseed(env), per = 4.8, u = ((env.ltb / per + J.r(cs, 451) * 0.3) % 1 + 1) % 1;
@@ -45364,7 +45364,7 @@ reg('hold', 'hzLoom', {
 
 /* uneven ink: some glyphs took the ink badly — a few are much fainter than the rest, and sit a hair low */
 reg('treat', 'hzUneven', {
-  name: 'むらのある字', en: 'Uneven Ink', tags: TAGS.concat(['emotional', 'editorial']), w: 1, safe: true, ae: 'fadeChars',
+  name: 'むらのある字', en: 'Uneven Ink', tags: ['emotional', 'editorial'], w: 1, safe: true, ae: 'fadeChars',
   plan: rng => ({ lo: rng.range(0.36, 0.48), rate: rng.range(0.2, 0.34) }),
   apply(env, it, Pm) {
     if (!alive(it)) return;
@@ -45380,7 +45380,7 @@ reg('treat', 'hzUneven', {
 
 /* hairline scratches: a few long, thin cuts run straight through the words */
 reg('treat', 'hzHairlines', {
-  name: '細い傷', en: 'Hairline Scratches', tags: TAGS.concat(['graphic', 'glitch']), w: 1, ae: 'strike',
+  name: '細い傷', en: 'Hairline Scratches', tags: ['graphic', 'glitch'], w: 1, ae: 'strike',
   plan: rng => ({ n: rng.int(3, 5), slant: rng.range(-0.22, 0.22) }),
   apply(env, it, Pm) {
     if (!alive(it)) return;
@@ -45410,7 +45410,7 @@ reg('treat', 'hzHairlines', {
 
 /* cold rim: the letters themselves fall into shade; only a thin cold edge on one side still catches the light */
 reg('treat', 'hzColdRim', {
-  name: '冷たい縁', en: 'Cold Rim', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'hardShadow',
+  name: '冷たい縁', en: 'Cold Rim', tags: ['emotional', 'graphic'], w: 0.9, ae: 'hardShadow',
   plan: rng => ({ side: rng.pick([-1, 1]), d: rng.range(0.022, 0.032) }),
   apply(env, it, Pm) {
     if (!alive(it) || it.shadow || it.extrude || it.gradient || it.pattern) return;
@@ -45423,7 +45423,7 @@ reg('treat', 'hzColdRim', {
 
 /* husk: only a broken, irregular outline is left, with the faintest stain of the letter inside */
 reg('treat', 'hzHusk', {
-  name: '抜け殻', en: 'Husk', tags: TAGS.concat(['graphic', 'editorial']), w: 0.8, ae: 'dotted',
+  name: '抜け殻', en: 'Husk', tags: ['graphic', 'editorial'], w: 0.8, ae: 'dotted',
   plan: rng => ({ k: rng.range(0.85, 1.25), fill: rng.range(0.12, 0.2) }),
   apply(env, it, Pm) {
     if (!alive(it) || it.stroke > 0 || it.gradient || it.pattern) return;
@@ -45438,7 +45438,7 @@ reg('treat', 'hzHusk', {
 
 /* drag marks: every letter has been dragged a little way; a fading trail of it hangs underneath */
 reg('treat', 'hzDragMarks', {
-  name: '引きずり跡', en: 'Drag Marks', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, ae: 'longShadow',
+  name: '引きずり跡', en: 'Drag Marks', tags: ['emotional', 'graphic'], w: 0.9, ae: 'longShadow',
   plan: rng => ({ len: rng.range(0.26, 0.42), lean: rng.range(-0.06, 0.06) }),
   apply(env, it, Pm) {
     if (!alive(it) || it.extrude || it.shadow) return;
@@ -45452,7 +45452,7 @@ const KM = env => clamp((env.fx.motion ?? 0.7) * 1.25, 0, 1.25);
 
 /* creep and freeze: a very slow push that stops dead mid-move, as if it heard something, and eases a hair back */
 reg('cam', 'hzCreepFreeze', {
-  name: '寄って固まる', en: 'Creep And Freeze', tags: TAGS.concat(['emotional', 'calm']), w: 1.1, ae: 'push',
+  name: '寄って固まる', en: 'Creep And Freeze', tags: ['emotional', 'calm'], w: 1.1, ae: 'push',
   plan: rng => ({ at: rng.range(0.5, 0.68), r: rng.range(-0.6, 0.6) }),
   get(env, Pm) {
     const K = KM(env), d = Math.max(0.4, env.cut.dur), t0 = d * (Pm.at || 0.6), u = Math.min(1, env.lt / t0);
@@ -45462,7 +45462,7 @@ reg('cam', 'hzCreepFreeze', {
 
 /* glance back: a slow drift one way, a quick look over the shoulder the other way, held, and a reluctant return */
 reg('cam', 'hzGlanceBack', {
-  name: '振り返り', en: 'Glance Back', tags: TAGS.concat(['emotional', 'editorial']), w: 0.9, ae: 'panL',
+  name: '振り返り', en: 'Glance Back', tags: ['emotional', 'editorial'], w: 0.9, ae: 'panL',
   plan: rng => ({ at: rng.range(0.32, 0.5), dir: rng.pick([-1, 1]) }),
   get(env, Pm) {
     const K = KM(env), d = Math.max(0.6, env.cut.dur), dir = Pm.dir || 1, t = env.lt, t0 = d * (Pm.at || 0.4);
@@ -45474,7 +45474,7 @@ reg('cam', 'hzGlanceBack', {
 
 /* held breath: the frame sways with slow breathing, then the breath is held — stock still but for a tremor — and let out */
 reg('cam', 'hzHeldBreath', {
-  name: '息を殺す', en: 'Held Breath', tags: TAGS.concat(['calm', 'emotional']), w: 1, ae: 'floatNoise',
+  name: '息を殺す', en: 'Held Breath', tags: ['calm', 'emotional'], w: 1, ae: 'floatNoise',
   plan: rng => ({ at: rng.range(0.3, 0.5), len: rng.range(0.9, 1.5), per: rng.range(2.8, 3.6) }),
   get(env, Pm) {
     const K = KM(env), d = Math.max(0.6, env.cut.dur), t = env.lt, hs = d * (Pm.at || 0.4), len = Math.min(Pm.len || 1.2, d * 0.4);
@@ -45487,7 +45487,7 @@ reg('cam', 'hzHeldBreath', {
 
 /* cold shiver: perfectly still — then a short, fine shudder runs through the frame and dies away */
 reg('cam', 'hzColdShiver', {
-  name: '悪寒', en: 'Cold Shiver', tags: TAGS.concat(['glitch', 'emotional']), w: 0.9, ae: 'handheld',
+  name: '悪寒', en: 'Cold Shiver', tags: ['glitch', 'emotional'], w: 0.9, ae: 'handheld',
   plan: rng => ({ per: rng.range(1.9, 2.6), rate: rng.range(0.6, 0.85) }),
   get(env, Pm) {
     const K = KM(env), t = env.lt, sd = env.cut.seed | 0, per = Pm.per || 2.2;
@@ -45509,7 +45509,7 @@ const fx = (k, d) => reg('fx', k, Object.assign({}, d, {
 
 /* closing tear: the picture rips open along a ragged vertical line, the halves slip against each other, and it closes */
 fx('hzTear', {
-  name: '縦の裂け目', en: 'Closing Tear', tags: TAGS.concat(['glitch', 'graphic']), w: 0.8, dur: 8, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'slice',
+  name: '縦の裂け目', en: 'Closing Tear', tags: ['glitch', 'graphic'], w: 0.8, dur: 8, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'slice',
   draw(ctx, ev, k, I) {
     const { cw, ch, S, sc } = I; if (!S) return;
     const s = evS(ev), M = Math.min(cw, ch), open = k < 0.18 ? E.outExpo(k / 0.18) : 1 - E.inOutCubic((k - 0.18) / 0.82);
@@ -45530,7 +45530,7 @@ fx('hzTear', {
 
 /* colour drain: for a moment all colour leaves the picture and the contrast goes flat and pale */
 fx('hzDrain', {
-  name: '色を失う', en: 'Colour Drain', tags: TAGS.concat(['emotional', 'calm']), w: 0.9, dur: 10, pre: 2, amp: 1, mid: true, ae: 'flash',
+  name: '色を失う', en: 'Colour Drain', tags: ['emotional', 'calm'], w: 0.9, dur: 10, pre: 2, amp: 1, mid: true, ae: 'flash',
   draw(ctx, ev, k, I) {
     const { cw, ch, sc } = I, e = ahr(k, 0.15, 0.55) * clamp(ampOf(ev), 0.6, 1.1); if (e < 0.004) return;
     ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, e); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, cw, ch);
@@ -45539,7 +45539,7 @@ fx('hzDrain', {
 
 /* closing dark: the dark at the edges of the frame swells inwards, nearly reaches the middle, and draws back */
 fx('hzClosingDark', {
-  name: '迫る闇', en: 'Closing Dark', tags: TAGS.concat(['emotional']), w: 1, dur: 13, pre: 4, amp: 1, mid: true, ae: 'flash',
+  name: '迫る闇', en: 'Closing Dark', tags: ['emotional'], w: 1, dur: 13, pre: 4, amp: 1, mid: true, ae: 'flash',
   draw(ctx, ev, k, I) {
     const { cw, ch } = I, s = evS(ev), e = ahr(k, 0.4, 0.5) * clamp(ampOf(ev), 0.7, 1.1); if (e < 0.004) return;
     const R = Math.hypot(cw, ch) / 2, cx = cw * (0.5 + J.rs(s, 1) * 0.05), cy = ch * (0.5 + J.rs(s, 2) * 0.05);
@@ -45551,7 +45551,7 @@ fx('hzClosingDark', {
 
 /* cold breath: a pale cloud of breath rises from below the frame, spreads and thins out */
 fx('hzColdBreath', {
-  name: '白い息', en: 'Cold Breath', tags: TAGS.concat(['calm', 'emotional']), w: 0.7, dur: 16, pre: 2, amp: 1, mid: true,
+  name: '白い息', en: 'Cold Breath', tags: ['calm', 'emotional'], w: 0.7, dur: 16, pre: 2, amp: 1, mid: true,
   draw(ctx, ev, k, I) {
     const { cw, ch, sc } = I, s = evS(ev), M = Math.min(cw, ch), dk = isDark(sc.bg), col = J.mix(sc.fg, sc.bg, dk ? 0.25 : 0.72);
     const x0 = cw * J.rr(0.3, 0.7, s, 1), lean = J.rs(s, 2) * cw * 0.16, amp = clamp(ampOf(ev), 0.7, 1.1);
@@ -45568,7 +45568,7 @@ fx('hzColdBreath', {
 
 /* faint: the picture slips away from you — smaller, dimmer, soft — into a dark surround, and swims back */
 fx('hzFaint', {
-  name: '気が遠のく', en: 'Faint', tags: TAGS.concat(['emotional', 'calm']), w: 0.8, dur: 13, pre: 3, amp: 1, mid: true, scratch: true, ae: 'zoom',
+  name: '気が遠のく', en: 'Faint', tags: ['emotional', 'calm'], w: 0.8, dur: 13, pre: 3, amp: 1, mid: true, scratch: true, ae: 'zoom',
   draw(ctx, ev, k, I) {
     const { cw, ch, S, sc } = I; if (!S) return;
     const s = evS(ev), e = ahr(k, 0.38, 0.52) * clamp(ampOf(ev), 0.7, 1.1); if (e < 0.004) return;
@@ -45584,7 +45584,7 @@ fx('hzFaint', {
 
 /* upside glimpse: for two frames the whole picture hangs upside down, dim and a little too near */
 fx('hzUpside', {
-  name: '逆さの一コマ', en: 'Upside Glimpse', tags: TAGS.concat(['glitch']), w: 0.5, dur: 3, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'invert',
+  name: '逆さの一コマ', en: 'Upside Glimpse', tags: ['glitch'], w: 0.5, dur: 3, amp: 1, glitchy: true, mid: true, scratch: true, ae: 'invert',
   draw(ctx, ev, k, I) {
     const { cw, ch, S, sc } = I; if (!S || k > 0.7) return;
     const z = 1.06;
@@ -45603,7 +45603,7 @@ const trReg = (k, d) => reg('trans', k, Object.assign({}, d, {
 
 /* blackout: the light on the old shot sputters and fails; a beat of dark; it comes back on over the new one */
 trReg('hzBlackout', {
-  name: '停電', en: 'Blackout', tags: TAGS.concat(['glitch', 'emotional']), w: 1, dur: 0.55, ae: 'flashCross',
+  name: '停電', en: 'Blackout', tags: ['glitch', 'emotional'], w: 1, dur: 0.55, ae: 'flashCross',
   plan: rng => ({ gap: rng.range(0.1, 0.18) }),
   draw(ctx, A, B, p, I, Pm) {
     const { cw, ch } = I, st = I.step, sd = I.seed | 0, g = Pm.gap || 0.14, a1 = 0.5 - g / 2, b0 = 0.5 + g / 2;
@@ -45618,7 +45618,7 @@ trReg('hzBlackout', {
 
 /* sliding down: the old picture loses its grip and slides off downwards in uneven strips, stretching as it goes */
 trReg('hzSlideDown', {
-  name: 'ずり落ちる', en: 'Sliding Down', tags: TAGS.concat(['emotional', 'graphic']), w: 0.9, dur: 0.6, ae: 'sliceShift',
+  name: 'ずり落ちる', en: 'Sliding Down', tags: ['emotional', 'graphic'], w: 0.9, dur: 0.6, ae: 'sliceShift',
   plan: rng => ({ n: rng.pick([18, 28, 40]) }),
   draw(ctx, A, B, p, I, Pm) {
     const { cw, ch } = I, sd = I.seed | 0, n = Pm.n || 28, w = Math.ceil(cw / n);
@@ -45635,7 +45635,7 @@ trReg('hzSlideDown', {
 
 /* lingering ghost: the new shot is there at once, but the old one stays on as a pale ghost that drifts up and thins */
 trReg('hzLinger', {
-  name: '居残る影', en: 'Lingering Ghost', tags: TAGS.concat(['emotional', 'calm']), w: 1, dur: 0.75, ae: 'zoomThrough',
+  name: '居残る影', en: 'Lingering Ghost', tags: ['emotional', 'calm'], w: 1, dur: 0.75, ae: 'zoomThrough',
   plan: rng => ({ up: rng.pick([-1, -1, 1]) }),
   draw(ctx, A, B, p, I, Pm) {
     const { cw, ch, sc } = I, st = I.step, sd = I.seed | 0, t0 = 0.14;
@@ -57327,13 +57327,13 @@ trReg('wzMawariButai', { name: '回り舞台', en: 'Revolving Stage', tags: ['gr
       pattern or motif. Applied after (1): with project.wa === false
       they are never picked at random.
    A line can still be set to any entry by hand (per-line override).
-   3) Part sets with their own switch (not 追加分): ホラー (horror,
-      off by default), 文字PV系 (typo) and キネティック (kinetic),
+   3) Part sets with their own switch (not 追加分):
+      文字PV系 (typo) and キネティック (kinetic),
       both on by default. Entries carry `set: '<name>'` (or come
       from a pack of that name).
    4) 追加分2 (extra2, off by default): the parts added in v0.12. They
       come from packs whose name starts with 'x2' and carry x2: true.
-      A pack named x2typo… / x2kinetic… / x2horror… belongs to that
+      A pack named x2typo… / x2kinetic… belongs to that
       part set AND to 追加分2: its entries are picked only when both
       switches are on. 和風 entries of 追加分2 carry wa: true as usual.
       With 追加分2 off, random picks are exactly what they were before.
@@ -57352,16 +57352,16 @@ J.WA = {
   bg: ['seigaiha', 'asanoha'],
   treat: ['monoGrid'],
 };
-J.SETS = { horror: { on: false }, typo: { on: true }, kinetic: { on: true }, extra2: { on: false } };   // on = default (UI labels live in 12_ui.js)
+J.SETS = { typo: { on: true }, kinetic: { on: true }, extra2: { on: false } };   // on = default (UI labels live in 12_ui.js)
 J.SET_ORDER = Object.keys(J.SETS);
 /* is this part set switched on in the project? (old projects without the flag get the default) */
 J.setOn = (project, set) => { const v = project && project[set]; return typeof v === 'boolean' ? v : !!(J.SETS[set] && J.SETS[set].on); };
 const def = (g, k) => g === 'font' ? J.FONTS[k] : (J.registry(g) || {})[k];
-// 追加分2: packs named x2… (x2typo… / x2kinetic… / x2horror… also join that part set)
+// 追加分2: packs named x2… (x2typo… / x2kinetic… also join that part set)
 for (const g of J.GROUP_KEYS) for (const k of J.order(g)) {
   const d = def(g, k); if (!d || !/^x2/.test(d.pack || '')) continue;
   d.x2 = true;
-  if (!d.set) { const m = /^x2(typo|kinetic|horror)/.exec(d.pack); d.set = m ? m[1] : 'extra2'; }
+  if (!d.set) { const m = /^x2(typo|kinetic)/.exec(d.pack); d.set = m ? m[1] : 'extra2'; }
 }
 // mark the part sets, then 追加分 (set entries are not 追加分: they have their own switch)
 for (const g of J.GROUP_KEYS) for (const k of J.order(g)) { const d = def(g, k); if (d && !d.set && J.SETS[d.pack]) d.set = d.pack; }

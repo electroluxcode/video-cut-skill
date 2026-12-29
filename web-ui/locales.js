@@ -22,8 +22,7 @@ const LOCALES = {
       "pop": "波普",
       "graphic": "图形",
       "editorial": "杂志",
-      "emotional": "感性",
-      "horror": "恐怖"
+      "emotional": "感性"
     },
     "total": "共 {n} 项",
     "shown": "显示 {n} 项",
@@ -56,8 +55,7 @@ const LOCALES = {
       "追": "扩展",
       "追2": "扩展 2",
       "文": "排版",
-      "动": "动态",
-      "恐": "恐怖"
+      "动": "动态"
     },
     "details": {
       "UI 与物件拟态（追加分2）：浏览器窗、售货机、掌机等具体物件。": "模拟浏览器、售货机和掌机等界面或物件。",
@@ -70,8 +68,6 @@ const LOCALES = {
       "几何图形构图（追加分2）：圆/三角/网格等图形组织文字。": "用圆形、三角形或网格组织文字。",
       "动态变形与对称结构（追加分2）。": "结合动态变形与对称结构。",
       "和风部件（第二弹）：和风物件与纹样。": "使用日式物件与纹样。",
-      "恐怖部件（第一弹）：以异常的物件与现象表达不安。": "用异常的物件和现象表现不安。",
-      "恐怖部件（第二弹）：同上，更侧重空间与 persence。": "用空间与若隐若现的身影营造不安。",
       "排版印刷物拟态（追加分2）：引文、小票、时刻表等印刷品框架。": "模拟引文、小票或时刻表等印刷品。",
       "文字PV系第二弹：排版行为的更多变体。": "变化字距、对齐和版式。",
       "文字PV系（typo）：把排版行为本身当作画面（大字夹行、级数、字送等）。": "用字号、行距和字距构成画面。",
@@ -153,8 +149,7 @@ const LOCALES = {
       "pop": "Pop",
       "graphic": "Graphic",
       "editorial": "Editorial",
-      "emotional": "Emotional",
-      "horror": "Horror"
+      "emotional": "Emotional"
     },
     "total": "{n} techniques",
     "totalOne": "1 technique",
@@ -188,8 +183,7 @@ const LOCALES = {
       "追": "Extra",
       "追2": "Extra 2",
       "文": "Type",
-      "动": "Kinetic",
-      "恐": "Horror"
+      "动": "Kinetic"
     },
     "details": {
       "UI 与物件拟态（追加分2）：浏览器窗、售货机、掌机等具体物件。": "Simulate an interface or object such as a browser window or vending machine.",
@@ -202,8 +196,6 @@ const LOCALES = {
       "几何图形构图（追加分2）：圆/三角/网格等图形组织文字。": "Arrange text with circles, triangles or grids.",
       "动态变形与对称结构（追加分2）。": "Combine moving shapes and symmetry.",
       "和风部件（第二弹）：和风物件与纹样。": "Use traditional Japanese motifs and objects.",
-      "恐怖部件（第一弹）：以异常的物件与现象表达不安。": "Use strange objects or events to create unease.",
-      "恐怖部件（第二弹）：同上，更侧重空间与 persence。": "Use space and glimpses of a presence to create unease.",
       "排版印刷物拟态（追加分2）：引文、小票、时刻表等印刷品框架。": "Recreate print formats such as receipts or timetables.",
       "文字PV系第二弹：排版行为的更多变体。": "Vary spacing, alignment and type layout.",
       "文字PV系（typo）：把排版行为本身当作画面（大字夹行、级数、字送等）。": "Compose with type size, leading and tracking.",
@@ -284,8 +276,7 @@ const LOCALES = {
       "pop": "ポップ",
       "graphic": "図形",
       "editorial": "雑誌風",
-      "emotional": "叙情的",
-      "horror": "ホラー"
+      "emotional": "叙情的"
     },
     "total": "全 {n} 件",
     "shown": "{n} 件を表示",
@@ -318,8 +309,7 @@ const LOCALES = {
       "追": "追加",
       "追2": "追加 2",
       "文": "組版",
-      "动": "動き",
-      "恐": "ホラー"
+      "动": "動き"
     },
     "details": {
       "UI 与物件拟态（追加分2）：浏览器窗、售货机、掌机等具体物件。": "ブラウザーや自販機などの形を再現します。",
@@ -332,8 +322,6 @@ const LOCALES = {
       "几何图形构图（追加分2）：圆/三角/网格等图形组织文字。": "円や三角形、格子に沿って配置します。",
       "动态变形与对称结构（追加分2）。": "動く形と対称性を組み合わせます。",
       "和风部件（第二弹）：和风物件与纹样。": "和風の小物や文様を使います。",
-      "恐怖部件（第一弹）：以异常的物件与现象表达不安。": "奇妙な物や現象で不安を誘います。",
-      "恐怖部件（第二弹）：同上，更侧重空间与 persence。": "空間や人の気配で不安を誘います。",
       "排版印刷物拟态（追加分2）：引文、小票、时刻表等印刷品框架。": "レシートや時刻表などの印刷物を再現します。",
       "文字PV系第二弹：排版行为的更多变体。": "字間や揃え方、組み方を変えます。",
       "文字PV系（typo）：把排版行为本身当作画面（大字夹行、级数、字送等）。": "文字の大きさや行間、字間で構成します。",
