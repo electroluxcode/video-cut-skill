@@ -2,7 +2,7 @@
 
 # video-cut-skill
 
-Use Codex, Claude Code, or another AI agent to edit video locally. Trim long pauses, join shots, and sync subtitles. Browse **1,720 editing techniques** across transitions, camera moves, effects, and text animation, then copy a prompt with your settings.
+Browse **1,720 [editing techniques](https://electroluxcode.github.io/video-cut-skill/web-ui/index.html?g=trans&lang=en)** across transitions, camera moves, effects, and text animation. Preview a technique, adjust its settings, and send the copied prompt and your footage to Codex, Claude Code, or another AI agent to render the video locally.
 
 [Quick start](#quick-start) · [Interface preview](#interface-preview) · [Example prompts](#example-prompts) · [Skill guide](SKILL.md) · [Parameters and extensions](PARAMETERS.md)
 
@@ -23,9 +23,13 @@ python -m pip install "playwright>=1.49,<2"
 python -m playwright install chromium
 ```
 
-**2. Give your agent a video**
+**2. Apply an effect to your video**
 
-> $video-cut-skill Edit `interview.mp4` into a vertical MP4. Trim long pauses, keep the original audio, and retime the subtitles in `interview.srt` to match the edit.
+Open the [Tilt-shift blur preview](https://electroluxcode.github.io/video-cut-skill/web-ui/detail.html?g=fx&key=tiltShift&lang=en&mix=75), click **Copy prompt**, and send the prompt and your video to your agent. You can also try this example.
+
+> $video-cut-skill Apply tilt-shift blur to my street footage. Keep the street in the middle sharp and gradually blur the top and bottom edges for a miniature look. Set the effect mix to 75%. Keep the full clip and its original audio. Export an MP4 without text.
+>
+> `--technique fx/tiltShift --mix 75 --keep-silence`
 
 By default, the skill saves the finished video (`edit.mp4`) and edit timeline (`timeline.json`) in a project folder under `~/.video-cut-skill/workspace/`. You can specify an output directory or request an animated WebP or GIF preview.
 

@@ -2,7 +2,7 @@
 
 # video-cut-skill
 
-让 Codex、Claude Code 等 AI 助手在本地剪辑视频，去掉长停顿、拼接镜头、同步字幕。你也可以从 **1,720 种剪辑技巧**中挑选转场、运镜、特效和文字动效，调好参数后把提示词交给助手。
+从[剪辑技巧库](https://electroluxcode.github.io/video-cut-skill/web-ui/index.html?g=trans&lang=zh)的 **1,720 种剪辑技巧**中挑选转场、运镜、特效或文字动效。预览效果、调整参数，再把复制的提示词和视频交给 Codex、Claude Code 等 AI 助手，在本地导出成片。
 
 [快速开始](#快速开始) · [界面预览](#界面预览) · [提示词示例](#提示词示例) · [Skill 使用指南](SKILL.md) · [参数与扩展](PARAMETERS.md) 
 
@@ -23,9 +23,13 @@ python -m pip install "playwright>=1.49,<2"
 python -m playwright install chromium
 ```
 
-**2. 把视频交给 AI 助手**
+**2. 给视频加一个特效**
 
-> $video-cut-skill 请剪辑 `interview.mp4`，去掉长停顿，保留原声。将我提供的 `interview.srt` 同步到剪辑后的时间线，导出竖屏 MP4。
+打开[移轴虚化预览](https://electroluxcode.github.io/video-cut-skill/web-ui/detail.html?g=fx&key=tiltShift&lang=zh&mix=75)，点「复制提示词」，把提示词和视频一起发给助手。也可以直接试用下面的示例。
+
+> $video-cut-skill 给我上传的街景视频加上「移轴虚化」特效。保持画面中间的街道清晰，让上下边缘逐渐模糊，营造微缩模型的感觉。特效混合设为 75%，保留完整时长和原声，不加文字，导出 MP4。
+>
+> `--technique fx/tiltShift --mix 75 --keep-silence`
 
 默认输出到 `~/.video-cut-skill/workspace/` 下的独立目录，包含成片 `edit.mp4` 和剪辑时间线 `timeline.json`。也可以指定输出目录，或要求额外生成 WebP、GIF 动态预览。
 
