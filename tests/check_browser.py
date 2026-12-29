@@ -89,6 +89,8 @@ def check_detail(page):
     for group, key in [("cam","push"), ("fx","chroma"), ("trans","irisOpen"), ("enter","cut"), ("exit","cut")]:
         page.goto(f"{source}?g={group}&key={key}&lang=zh")
         assert page.locator("article").is_visible()
+        assert page.locator("main #library").is_visible()
+        assert page.locator("nav #library").count() == 0
         assert page.locator("#id").inner_text() == f"{group}/{key}"
         page.wait_for_function("Number(document.querySelector('#seek').value)>50")
         page.locator("#play").click()
@@ -108,12 +110,24 @@ def check_detail(page):
             assert page.url.endswith(f"&lang={code}")
             page.locator("#link").click()
             assert page.evaluate("window.copied") == page.url
+            notice = page.locator(".actions #toast.show.success")
+            assert notice.is_visible() and notice.inner_text() == page.evaluate("ui.linkCopied")
             page.locator("#copy").click()
             prompt = page.evaluate("window.copied")
             assert prompt.endswith(page.url) and f"--technique {group}/{key}" in prompt
+            assert notice.is_visible() and notice.inner_text() == page.evaluate("ui.promptCopied")
+            assert f"lang={code}" in page.locator("#library").get_attribute("href")
             path, line = page.locator("code").inner_text().split(":")
             assert key in (ROOT / path).read_text("utf8").splitlines()[int(line)-1]
             assert page.locator("#source").get_attribute("href").endswith(path+":"+line)
+        if group == "cam":
+            page.wait_for_selector("#toast.show", state="detached", timeout=3500)
+            page.evaluate("""() => {
+              navigator.clipboard.writeText = async () => {throw Error('disabled')};
+              document.execCommand = () => false;
+            }""")
+            page.locator("#copy").click()
+            assert page.locator("#toast.show:not(.success)").inner_text() == "复制失败"
         page.set_viewport_size({"width":375,"height":750})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.set_viewport_size({"width":1280,"height":760})
