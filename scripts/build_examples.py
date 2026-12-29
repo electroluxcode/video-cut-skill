@@ -1,4 +1,4 @@
-"""Render both examples offline, replacing only their generated outputs on success."""
+"""Render the bundled examples offline, replacing only their generated outputs on success."""
 import argparse
 import base64
 from pathlib import Path
@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.cut import stream_frames
 from scripts.media import FFMPEG, FPS
+from scripts.techniques import extensions
 
 EXAMPLES = ROOT / "examples"
 JOBS = {
@@ -36,11 +37,31 @@ def landscape(folder, target):
         browser.close()
 
 
+def extension_previews(tmp):
+    durations = {"cam": "2.4", "fx": "1.55", "trans": "1.25"}
+    previews = []
+    for technique in extensions():
+        group, key = technique.split("/")
+        folder = tmp / group / key
+        subprocess.run([sys.executable, "run.py", "cut", "--technique", technique,
+                        "--shot-seconds", durations[group], "--gif", "--size", "180",
+                        "--output-dir", folder], cwd=ROOT, check=True)
+        previews.append((folder / "preview.gif", f"{group}-{key}.gif"))
+    target = EXAMPLES / "extensions"
+    target.mkdir(exist_ok=True)
+    for preview, name in previews:
+        preview.replace(target / name)
+
+
 def build():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--panoramas", type=Path, help="从三幅本地全景 PNG 重建风景输入视频")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--extensions", action="store_true", help="只生成扩展手法的点阵预览 GIF")
+    mode.add_argument("--panoramas", type=Path, help="从三幅本地全景 PNG 重建风景输入视频")
     args = parser.parse_args()
     with TemporaryDirectory(dir=EXAMPLES) as tmp:
+        if args.extensions:
+            return extension_previews(Path(tmp))
         source = Path(tmp) / "source.mp4"
         if args.panoramas:
             landscape(args.panoramas, source)

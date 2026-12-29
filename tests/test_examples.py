@@ -7,6 +7,17 @@ from scripts.runtime_paths import ROOT
 
 
 class ExampleTests(unittest.TestCase):
+    def test_extension_previews(self):
+        for name, seconds in [("cam-kenBurns", 2.4), ("fx-tiltShift", 1.55),
+                              ("trans-crossDissolve", 2.5), ("trans-dipToBlack", 2.5),
+                              ("trans-dipToWhite", 2.5)]:
+            with self.subTest(name=name):
+                path = ROOT / "examples/extensions" / (name + ".gif")
+                info = probe(path)
+                self.assertEqual((info["width"], info["height"]), (320, 180))
+                self.assertAlmostEqual(info["duration"], seconds, delta=0.11)
+                self.assertFalse(info["audio"])
+
     def test_three_landscape_shots(self):
         folder = ROOT / "examples/landscape"
         report = json.loads((folder / "timeline.json").read_bytes())
