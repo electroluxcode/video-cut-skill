@@ -38,6 +38,8 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 
 参考[单镜标题](examples/landscape/title.json)和[三镜工程](examples/signal/project.json)。用 `python run.py techniques riseMask --group enter --json` 查 key。同名手法按组区分。检索和预览可加 `--lang zh`、`--lang en` 或 `--lang ja`，指定手法名称和说明的语言。工程的 `lyrics` 支持 LRC 时间码，`overrides` 从第 0 行起指定布局、入场、保持、退场和转场。设置 `single` 为 true 可避免一行拆成多镜。将工程作为 `--titles` 时叠在视频上，单独输入时默认使用深色点阵背景和黄色文字，转场和字幕空档也保持同一底色。
 
+用户只描述想要的效果时，可按画面选择手法。把视线从全景移向右上方主体用 `cam/kenBurns`，保留中部清晰带并虚化上下区域用 `fx/tiltShift`。相邻场景平滑过渡用 `trans/crossDissolve`，经过黑场或白场分别用 `trans/dipToBlack`、`trans/dipToWhite`。这些转场锁定前一镜的尾帧，与后一镜画面合成，保留剪辑后的音轨。
+
 ## 核对交付
 
 检查 `timeline.json` 中 `shots` 的原片区间和成片区间，`cuts` 是文字镜头。叠加的标题不额外计入视频镜数。回看切点、首尾和字幕同步，检查音轨是否保留。输出 `edit.mp4`、时间线及请求的 `preview.gif`，注明取舍和实际时长。
