@@ -38,13 +38,13 @@ window.selectedPlan = (project, technique, spans, footage = false) => {
 window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, demo, options}) => {
   const [group, key] = technique.split('/');
   Math.random = J.rng(seed ?? 1);
-  const plan = selectedPlan({aspect, fps}, technique, shots, true);
+  const plan = selectedPlan({aspect, fps, techniqueSeed:options?.seed}, technique, shots, true);
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
   const renderer = new J.Renderer();
   VideoCut.prepareFootage(plan, group, key, demo);
-  VideoCut.tune(plan, options);
+  VideoCut.tune(plan, options, technique);
   let updateFrame;
   if (demo) {
     renderer.drawCut = VideoCut.drawGridShot;
@@ -67,7 +67,7 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, d
   }
   window.renderFrame = (i, rgba) => {
     const elapsed = i / fps;
-    const t = demo && group === 'fx' ? VideoCut.effectTime(plan.events[0], elapsed) : elapsed;
+    const t = demo && group === 'fx' && !plan.timed ? VideoCut.effectTime(plan.events[0], elapsed) : elapsed;
     updateFrame?.(t, rgba);
     renderer.frame(ctx, plan, t, {scale: width / plan.W, noGhost: true, noHud: true, noPost: group !== 'fx'});
     VideoCut.mixOriginal(ctx, plan);

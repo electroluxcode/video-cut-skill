@@ -3,7 +3,7 @@
   const config = suffix === '.json' ? JSON.parse(text) : {lyrics: text};
   const base = J.defaultProject();
   const group = technique?.split('/')[0];
-  const project = {...base, ...config, aspect, fps, seed: seed ?? config.seed ?? base.seed,
+  const project = {...base, ...config, aspect, fps, techniqueSeed: options?.seed, seed: seed ?? config.seed ?? base.seed,
     timing: {...base.timing, offset: 0, tail: 0, ...config.timing},
     fx: {...base.fx, flash: false, hud: 'off', ...config.fx}};
   if (!cues && (!config.lyrics || !J.parseLyrics(config.lyrics).lines.length))
@@ -18,7 +18,7 @@
   const cuts = [];
   function record(plan, offset, end) {
     VideoCut.apply(plan, {overlay, group});
-    VideoCut.tune(plan, options);
+    VideoCut.tune(plan, options, technique);
     if (technique && !plan.events.length && group === 'fx') throw Error('特效不可用');
     for (const cut of plan.cuts) {
       if (cut.start + offset >= end) continue;
@@ -96,7 +96,7 @@
       const plan = segment.plan;
       renderer.frame(ctx, plan, time - segment.start, {
         scale: width / plan.W, transparent: overlay, noHud: overlay, backdrop: group === 'bg',
-        noPost: group !== 'fx', noGhost: group !== 'fx'
+        noPost: group !== 'fx' && !plan.post, noGhost: group !== 'fx' && !plan.ghost
       });
     } else if (!overlay) {
       // Retain the same backdrop between timed captions.

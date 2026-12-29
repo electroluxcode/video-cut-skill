@@ -188,6 +188,33 @@ class ExportTests(unittest.TestCase):
                     frame = self.frame(time)
                     self.assertAlmostEqual(sum(frame) / len(frame), level, delta=5)
 
+    def test_parameterized_wipe_changes_actual_frame_and_direction(self):
+        for color in ("black", "white"):
+            run(FFMPEG + ["-f", "lavfi", "-i", f"color={color}:s=320x180:r=24:d=1",
+                          str(self.work / (color + ".mp4"))])
+        for direction in ["L", "R"]:
+            self.out = self.work / direction
+            report = self.cut("black.mp4", "white.mp4", "--technique", "trans/wipe",
+                              "--transition-seconds", "0.5", "--param", "dir=" + direction)
+            self.assertEqual(report["options"]["param-dir"], direction)
+            row = self.frame(1.25)[320*90:320*91]
+            if direction == "L":
+                self.assertLess(row[40], 10)
+                self.assertGreater(row[-40], 245)
+            else:
+                self.assertGreater(row[40], 245)
+                self.assertLess(row[-40], 10)
+
+    def test_fx_event_restarts_for_each_input_shot(self):
+        run(FFMPEG + ["-f", "lavfi", "-i", "color=black:s=320x180:r=24:d=1",
+                      str(self.work / "black.mp4")])
+        self.cut("black.mp4", "black.mp4", "--technique", "fx/invert",
+                 "--fx-start", "0.25", "--fx-duration", "0.5")
+        for offset in [0,1]:
+            self.assertLess(max(self.frame(offset+0.125)), 10)
+            self.assertGreater(min(self.frame(offset+0.5)), 245)
+            self.assertLess(max(self.frame(offset+0.875)), 10)
+
     def test_grid_demos(self):
         for group, key in [("cam", "push"), ("fx", "invert"), ("trans", "irisOpen")]:
             with self.subTest(group=group):

@@ -61,15 +61,48 @@ def controls():
     return _data(BROWSER.with_name("controls.js"), "CONTROLS")
 
 
+@cache
+def parameters():
+    return _data(BROWSER.with_name("parameters.js"), "PARAMETERS")
+
+
+def choice_token(value, index):
+    # Keep copied instructions a single shell-safe token, including punctuation labels.
+    text = str(value)
+    return text if re.fullmatch(r"[a-zA-Z0-9_.-]+", text) else f"opt{index}"
+
+
+def parse_param(spec, value):
+    if spec == "bool":
+        if value in ("true", "false"):
+            return value == "true"
+    elif isinstance(spec, list):
+        if any(choice_token(v, i) == value for i, v in enumerate(spec)):
+            return value
+    elif re.fullmatch(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", value):
+        number = float(value)
+        if spec["min"] <= number <= spec["max"]:
+            if spec["step"] != 1:
+                return number
+            if number.is_integer():
+                return int(number)
+    raise ValueError(f"参数值无效 {value!r}，允许的范围或选项为 {spec}")
+
+
 def read_options(args):
     options = {}
     group = (args.technique or "").split("/")[0]
     kind = group if group in {"cam", "trans", "fx"} else "text"
+    targets = {group, kind, args.technique}
     for key, spec in controls().items():
         value = getattr(args, key.replace("-", "_"), None)
         if value is None:
             continue
-        if not group or not {kind, args.technique}.intersection(spec["for"]):
+        if key == "seed" and not group and args.command == "cut":
+            continue  # The original project seed also works without a technique.
+        capability = spec.get("capability")
+        if (not group or targets.isdisjoint(spec["for"]) or args.technique in spec.get("except", ())
+                or (capability and args.technique not in parameters()[capability])):
             raise ValueError(f"--{key} 不适用于当前手法")
         if spec.get("type") == "color":
             if not re.fullmatch("[a-fA-F0-9]{6}", value):
@@ -78,6 +111,13 @@ def read_options(args):
         elif not spec["min"] <= value <= spec["max"]:
             raise ValueError(f"--{key} 应在 {spec['min']} 到 {spec['max']} 之间")
         options[key] = value
+    if args.param:
+        fields = parameters()["table"].get(args.technique, {})
+        for pair in args.param:
+            name, sep, raw = pair.partition("=")
+            if not sep or name not in fields or "param-" + name in options:
+                raise ValueError(f"--param {pair} 不适用于当前手法或重复指定")
+            options["param-" + name] = parse_param(fields[name], raw)
     return options
 
 

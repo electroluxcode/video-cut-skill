@@ -3646,7 +3646,7 @@ J.previewPlan = (project, group, key) => {
     decor: group === 'decor' ? 1 : 0,
   });
   const [W, H] = J.designSize(project.aspect || '16:9');
-  const rng = J.rng(J.h(J.sid(String(group) + ':' + String(key)), 11, 22));
+  const rng = J.rng(project.techniqueSeed ?? J.h(J.sid(String(group) + ':' + String(key)), 11, 22));
   const text = project.previewText || 'video-cut';
   const nn = [...text.replace(/\s+/g, '')].length;
   const dur = 2.4;
@@ -3700,7 +3700,7 @@ J.previewPlan = (project, group, key) => {
   } else {
     cuts.push(makeCut({
       text, lineText: text, line: 0, start: 0, end: dur, layout, enter, exit, hold, inDur, outDur,
-      params, decor, scheme: 0, seed: J.h(J.sid(String(key)), 9), words: J.chunkText(text),
+      params, decor, scheme: 0, seed: project.techniqueSeed ?? J.h(J.sid(String(key)), 9), words: J.chunkText(text),
       treat, treatP, bg, bgP, cam, camP, stagger: 0.04,
     }));
   }
@@ -3904,7 +3904,7 @@ class Renderer {
     const stepDur = J.stepDur(fx, fps);
     const clock = J.komaOf(fx) > 0 ? stepDur : 1 / 24;
     const tq = Math.floor(t / stepDur + 1e-6) * stepDur;
-    const mainCut = J.cutAt(plan, tq);
+    const mainCut = J.cutAt(plan, tq); J.glyphSpread = mainCut?.glyphSpread;
     const sc = st.schemes[mainCut ? mainCut.scheme % st.schemes.length : 0] || st.schemes[0];
     const allowFilter = this.filterOK && !opt.fast;
     if (J.setLang) J.setLang(plan.lang || 'ja');           // faces follow the plan's lyric language
@@ -3937,7 +3937,7 @@ class Renderer {
     const events = plan.events;
     let spike = 0, shake = 0, beatPulse = 0;
     for (let i = 0; i < events.length; i++) {
-      const ev = events[i]; if (ev.t > t) break; const dt = (t - ev.t) * 24;
+      const ev = events[i]; if (ev.t > t) break; const dt = (t - ev.t) * (ev.clockRate ?? 24);
       if (dt > 14) continue;
       if (ev.type === 'chroma') spike += ev.amp * Math.pow(0.55, dt);
       else if (ev.type === 'shake') shake += ev.amp * Math.pow(0.62, dt);
@@ -10403,7 +10403,7 @@ const oBack = (x, s) => E.outBack(clamp(x), s);
 
 /* ---------------- stagger ---------------- */
 // k = 0..1 order fraction of a glyph, spread = share of the entrance used for staggering
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 const ordLR = (i, n) => (n > 1 ? i / (n - 1) : 0);
 const ordC = (i, n) => (n > 1 ? Math.abs(i - (n - 1) / 2) / ((n - 1) / 2) : 0);
 
@@ -11276,7 +11276,7 @@ const sstep = (a, b, x) => J.smooth(a, b, x);
 const spring = (t, k, f) => { t = clamp(t); return Math.exp(-k * t) * Math.cos(f * PI * t) * (1 - t * t * t); };
 
 /* ---------------- stagger ---------------- */
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 const ordLR = (i, n) => (n > 1 ? i / (n - 1) : 0);
 const ordRL = (i, n) => (n > 1 ? 1 - i / (n - 1) : 0);
 
@@ -19389,7 +19389,7 @@ function bounceE(x) {
   return n1 * (x -= 2.625 / d1) * x + 0.984375;
 }
 // staggered local progress for element k of n (spread = share of the time used for the stagger)
-const stg = (p, k, n, spread) => clamp((p - (n > 1 ? k / (n - 1) : 0) * spread) / (1 - spread));
+const stg = (p, k, n, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - (n > 1 ? k / (n - 1) : 0) * spread) / (1 - spread)); };
 const glyphs = (it, fn) => { (it.charFns || (it.charFns = [])).push(fn); };
 const mot = env => (env.fx.motion ?? 0.7);
 const beatSince = (env, per) => (env.beat && env.beat.len > 0.15 ? env.beat.since : (((env.ltb ?? env.lt) % per) + per) % per);
@@ -38216,7 +38216,7 @@ const spring = (t, k, f) => { t = clamp(t); return Math.exp(-k * t) * Math.cos(f
 const tri = x => 2 * Math.abs(2 * (x - Math.floor(x + 0.5))) - 1;
 
 /* ---------------- stagger / order ---------------- */
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 const ordLR = (i, n) => (n > 1 ? i / (n - 1) : 0);
 // 0 at the middle of the glyph's own line → 1 at both ends
 const ctr = g => (g.n > 1 ? Math.abs(g.ci - (g.n - 1) / 2) / ((g.n - 1) / 2) : 0);
@@ -38868,7 +38868,7 @@ const bounce = x => {
   return n1 * (x -= 2.625 / d1) * x + 0.984375;
 };
 // k = 0..1 order fraction, spread = share of the entrance used for staggering
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 
 /* ---------------- item helpers ---------------- */
 const isHex = c => typeof c === 'string' && c[0] === '#' && (c.length === 7 || c.length === 4);
@@ -40372,7 +40372,7 @@ const oBack = (x, s) => E.outBack(clamp(x), s);
 const seg = (x, a, b) => clamp((x - a) / (b - a));
 
 /* ---------------- item helpers ---------------- */
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 const isHex = c => typeof c === 'string' && c[0] === '#' && (c.length === 7 || c.length === 4);
 const pick = (...cs) => cs.find(isHex) || '#ffffff';
 const isBlank = ch => ch === ' ' || ch === '　';
@@ -46736,7 +46736,7 @@ function bounceE(x) {
   return n1 * (x -= 2.625 / d1) * x + 0.984375;
 }
 // staggered local progress for element k of n (spread = share of the time used for the stagger)
-const stg = (p, k, n, spread) => clamp((p - (n > 1 ? k / (n - 1) : 0) * spread) / (1 - spread));
+const stg = (p, k, n, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - (n > 1 ? k / (n - 1) : 0) * spread) / (1 - spread)); };
 const glyphs = (it, fn) => { (it.charFns || (it.charFns = [])).push(fn); };
 const mot = env => (env.fx.motion ?? 0.7);
 const beatSince = (env, per) => (env.beat && env.beat.len > 0.15 ? env.beat.since : (((env.ltb ?? env.lt) % per) + per) % per);
@@ -56193,7 +56193,7 @@ const sstep = (a, b, x) => J.smooth(a, b, x);
 const bell = k => Math.sin(PI * clamp(k));
 const frac = x => x - Math.floor(x);
 // k = 0..1 order fraction, spread = share of the motion used for staggering
-const stg = (p, k, spread) => clamp((p - spread * k) / (1 - spread));
+const stg = (p, k, spread) => { spread = J.glyphSpread ?? spread; return clamp((p - spread * k) / (1 - spread)); };
 
 /* ---------------- colours (scheme colours only) ---------------- */
 const isHex = c => typeof c === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c);

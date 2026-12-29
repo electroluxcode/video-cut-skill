@@ -20,7 +20,6 @@ def main():
     edit.add_argument("--max-shots", type=int, help="从视频中按时间顺序均匀选取，最多保留指定镜数")
     edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
     edit.add_argument("--technique", metavar="GROUP/KEY", help="按手法浏览器中的编号剪辑，如 decor/barcode")
-    edit.add_argument("--seed", type=int)
     edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
     edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
     edit.add_argument("--gif", action="store_true", help="同时导出 GIF")
@@ -34,10 +33,12 @@ def main():
     view.add_argument("--technique", metavar="GROUP/KEY", help="直接打开单项详情")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
     for command in (edit, view):
+        command.add_argument("--param", action="append", metavar="KEY=VALUE",
+                              help="设置手法专属参数，可重复，如 --param dir=L")
         for key, spec in techniques.controls().items():
             color = spec.get("type") == "color"
             limits = "RRGGBB" if color else f"{spec['min']}–{spec['max']} {spec['unit']}"
-            command.add_argument("--" + key, type=str if color else float,
+            command.add_argument("--" + key, type=str if color else int if key == "seed" else float,
                                  help=techniques.locales()["zh"]["controls"][key] + " " + limits)
     for command in (search, view):
         command.add_argument("--lang", choices=["zh", "en", "ja"], help="手法语言")

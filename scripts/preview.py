@@ -13,7 +13,7 @@ def preview(args):
         group, key = args.technique.split("/")
         params = {"g": group, "key": key, "lang": args.lang, **args.options}
         target = BROWSER.with_name("detail.html")
-    query = urlencode({k: v for k, v in params.items() if v is not None})
+    query = urlencode({k: str(v).lower() if isinstance(v, bool) else v for k, v in params.items() if v is not None})
     url = target.as_uri() + ("?" + query if query else "")
     print(url)
     if not args.no_open and not webbrowser.open(url):

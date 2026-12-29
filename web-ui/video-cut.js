@@ -12,7 +12,7 @@
   // Keep each background technique visible as a motif over the same dark grid.
   const previewGrid = {
     draw(env, {motif, params}) {
-      J.BG.dotGrid.draw(env, grid);
+      J.BG.dotGrid.draw(env, motif === 'dotGrid' && env.plan.customGrid ? params : grid);
       if (motif === 'none' || motif === 'dotGrid') return;
       env.ctx.save();
       try {
@@ -202,10 +202,12 @@
     if (plan.mix != null) plan.cleanFrame = image;
     ctx.drawImage(image, 0, 0, W, H);
     if (plan.footage.group === 'fx' && plan.footage.key === 'chroma') {
-      const dt = env.lt - 0.04;
-      if (dt >= 0 && dt < 0.24) {
+      const event = plan.events[env.cut.index];
+      const dt = env.lt - (event.t - env.cut.start);
+      const duration = plan.timed ? event.dur : 0.24;
+      if (dt >= 0 && dt < duration) {
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.5 * (1 - dt / 0.24);
+        ctx.globalAlpha = Math.min(1, 0.5 * event.amp / 1.38) * (1 - dt / duration);
         ctx.filter = 'sepia(1) saturate(5) hue-rotate(145deg)';
         ctx.drawImage(image, W * 0.015, 0, W, H);
       }
@@ -218,14 +220,107 @@
     return Math.max(0, event.t + event.dur * phase);
   }
 
+  // Expose only the selected technique's own record, never the whole render plan.
+  function recordFor(cut, group) {
+    switch (group) {
+      case 'cam': return cut.camP;
+      case 'trans': return cut.transP;
+      case 'layout': return cut.params;
+      case 'decor': return cut.decor[0];
+      case 'treat': return cut.treatP;
+      case 'bg': return cut.bgP?.params;
+    }
+  }
+  function slot(record, name) {
+    const path = name.split('.');
+    const key = path.pop();
+    for (const part of path) {
+      if (!record || !Object.hasOwn(record, part)) return null;
+      record = record[part];
+    }
+    return record && Object.hasOwn(record, key) ? {record, key} : null;
+  }
+  function choiceToken(value, index) {
+    return /^[a-zA-Z0-9_.-]+$/.test(String(value)) ? String(value) : 'opt' + index;
+  }
+  function applyParams(cut, technique, options) {
+    const record = recordFor(cut, technique.split('/')[0]);
+    if (!record) return;
+    for (const [name, spec] of Object.entries(PARAMETERS.table[technique] || {})) {
+      let value = options['param-' + name];
+      if (value == null) continue;
+      const target = slot(record, name);
+      if (!target) continue; // A shorter caption may have fewer items than the sample.
+      if (Array.isArray(spec)) value = spec.find((v, i) => choiceToken(v, i) === value);
+      if (name === 'zip') value = String(value).padStart(7, '0');
+      target.record[target.key] = value;
+    }
+  }
+
+  function tuneEvent(plan, options) {
+    const timed = options['fx-start'] != null || options['fx-duration'] != null;
+    plan.timed = timed;
+    plan.events.forEach((event, i) => {
+      const cut = plan.cuts[i];
+      if (options['fx-amp'] != null) event.amp = options['fx-amp'];
+      if (!timed) return;
+      const offset = Math.min(options['fx-start'] ?? event.t - cut.start, Math.max(0, cut.dur - 1 / plan.fps));
+      event.t = cut.start + offset;
+      event.dur = Math.min(options['fx-duration'] ?? event.dur, cut.end - event.t);
+      if (event.type === 'shake') event.clockRate = 15 / event.dur;
+      if (event.type === 'tiltShift') event.demo = false;
+    });
+  }
+
+  // The automatic planner owns the decoration and glitch distributions. Borrow only
+  // those layers when requested and leave the selected typography and timing intact.
+  function extras(plan, cut, options) {
+    if (options.decoration == null && options.glitch == null) return;
+    const base = J.defaultProject();
+    const sample = J.plan({...base, lyrics:'video-cut', seed:options.seed ?? cut.seed,
+      aspect:plan.W < plan.H ? '9:16' : '16:9',
+      timing:{...base.timing, offset:0, lastDur:cut.dur, tail:0},
+      fx:{...base.fx, ...plan.fx, decor:options.decoration ?? 0, glitch:options.glitch ?? 0},
+      overrides:{0:{single:true,layout:'center'}}}, null);
+    if (options.decoration != null) cut.decor.push(...sample.cuts[0].decor);
+    if (options.glitch > 0) {
+      for (const e of sample.events) {
+        if (!['slice','block','mosaic','invert'].includes(e.type) && !J.FXE[e.type]?.glitchy) continue;
+        if (e.t >= 0 && e.t < cut.dur)
+          plan.events.push({...e,t:cut.start + e.t,dur:Math.min(e.dur,cut.dur - e.t)});
+      }
+    }
+  }
+
   // Apply only explicit overrides. The card's teaching gain never leaks into user footage.
-  function tune(plan, options = {}) {
+  function tune(plan, options = {}, technique = '') {
+    for (const name of ['motion','glitch','chroma']) {
+      if (options[name] != null) plan.fx[name] = options[name];
+    }
+    if (technique?.startsWith('fx/')) tuneEvent(plan, options);
+    if (technique && !plan.footage) {
+      plan.ghost = options.chroma > 0;
+      plan.post = options.glitch > 0;
+      plan.timed = ['in-seconds','out-seconds','stagger'].some(k => options[k] != null);
+    }
+    plan.customGrid = technique === 'bg/dotGrid' && Object.keys(options).some(k => k.startsWith('param-') || k === 'seed');
     const color = options['text-color'];
     if (color) {
       for (const sc of plan.graphics.schemes) sc.ink = sc.fg = '#' + color;
     }
     if (options.mix != null) plan.mix = options.mix / 100;
     for (const cut of plan.cuts) {
+      if (technique) applyParams(cut, technique, options);
+      if (technique && !plan.footage) extras(plan, cut, options);
+      if (options['in-seconds'] != null) cut.inDur = Math.min(cut.dur, options['in-seconds']);
+      if (options['out-seconds'] != null) cut.outDur = Math.min(cut.dur, options['out-seconds']);
+      if (options.stagger != null) {
+        cut.stagger = options.stagger;
+        const duration = technique.startsWith('exit/') ? cut.outDur : cut.inDur;
+        cut.glyphSpread = Math.min(0.95, options.stagger * Math.max(0,[...cut.text].length - 1) /
+          Math.max(0.01, duration));
+      }
+      if (options.tracking != null) cut.params.track = options.tracking;
       if (options['text-scale'] != null) cut.contentScale = options['text-scale'] / 100;
       if (options['motion-gain'] != null) cut.cameraOverride = scaledCamera(cut.cam, options['motion-gain']);
       if (!cut.trans) continue;
@@ -246,5 +341,5 @@
     ctx.restore();
   }
 
-  window.VideoCut = {tune, mixOriginal, demoGain, effectTime, apply, palette, grid, prepareFootage, drawFootage, drawGridShot};
+  window.VideoCut = {recordFor, slot, choiceToken, tune, mixOriginal, demoGain, effectTime, apply, palette, grid, prepareFootage, drawFootage, drawGridShot};
 })();
