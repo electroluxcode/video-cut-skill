@@ -12,7 +12,7 @@ description: 自动剪辑本地视频，精简长静音、按镜头节选、拼�
 - **口播**　传入视频，默认精简长静音。需要保留停顿、音乐、环境声或精确同步时加 `--keep-silence`。仅靠音量无法区分安静对白与空白。
 - **风景或多机位素材**　按需要的顺序列出文件。用 `--shot-seconds` 限制单镜长度，用 `--max-shots` 限制保留片段数。筛选按画面变化和时间分布进行。若用户点名某个画面，复核它是否保留。
 - **字幕包装**　单个视频搭配原片时间码的 SRT 或 WebVTT 时，`--titles` 随剪辑重算时间，删除完全落在舍弃区间的字幕。多视频拼接使用成片时间码。没有字幕文件时不自动转写。
-- **文字短片**　直接输入 UTF-8 的 TXT、LRC、SRT、VTT 或 JSON 工程。纯文本由规划器估时。文字动效用 Playwright 加载本地引擎，需要 Chromium。环境准备见[运行说明](README.md#运行)。
+- **文字短片**　直接输入 UTF-8 的 TXT、LRC、SRT、VTT 或 JSON 工程。纯文本由规划器估时。文字动效用 Playwright 加载本地引擎，需要 Chromium。环境准备见[运行说明](README.md#快速开始)。
 
 ## 创建成片
 
@@ -41,6 +41,8 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 
 用户只描述想要的效果时，可按画面选择手法。把视线从全景移向右上方主体用 `cam/kenBurns`，保留中部清晰带并虚化上下区域用 `fx/tiltShift`。相邻场景平滑过渡用 `trans/crossDissolve`，经过黑场或白场分别用 `trans/dipToBlack`、`trans/dipToWhite`。这些转场锁定前一镜的尾帧，与后一镜画面合成，保留剪辑后的音轨。
 
+需要小体积动态预览时用 `--webp`，生成 `preview.webp`。用户指定 GIF 时使用 `--gif`。两种选项可同时传入。
+
 ## 核对交付
 
-检查 `timeline.json` 中 `shots` 的原片区间和成片区间，`cuts` 是文字镜头。叠加的标题不额外计入视频镜数。回看切点、首尾和字幕同步，检查音轨是否保留。输出 `edit.mp4`、时间线及请求的 `preview.gif`，注明取舍和实际时长。
+检查 `timeline.json` 中 `shots` 的原片区间和成片区间，`cuts` 是文字镜头。叠加的标题不额外计入视频镜数。回看切点、首尾和字幕同步，检查音轨是否保留。输出 `edit.mp4`、时间线及请求的 `preview.webp` 或 `preview.gif`，注明取舍和实际时长。

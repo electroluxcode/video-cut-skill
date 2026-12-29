@@ -32,9 +32,19 @@ python run.py cut examples/landscape/source.mp4 --technique trans/knStripSlam --
 
 某些控件只影响部分帧、特定文字或某个分支。例如副行需要素材中实际存在副行。书脊、分片等索引项随样例生成的数量变化。导出使用不同长度的文案时，只应用实际存在的条目。
 
+## 扩展手法
+
+新增运镜、特效或转场可参考 [extensions.js](web-ui/extensions.js)，网页和命令行共用同一份定义。
+
+1. 在 `EXTENSIONS` 中增加唯一的 `分组/编号`。`names` 和 `notes` 依次填写中文、英文、日文，`tags` 复用 [locales.js](web-ui/data/locales.js) 中的标签。元数据保持 JSON 格式。
+2. 另起一行用 `extend('分组/编号', 定义)` 注册手法，使用单引号以便索引定位。运镜的 `get` 返回缩放和位移，特效的 `draw` 处理当前帧，转场的 `draw` 按 0 到 1 的进度合成两帧。
+3. 按下节重建索引与参数清单，补充导出断言并更新各分组数量。运行 `python scripts/build_examples.py --extensions` 生成[动态 WebP 示例](examples/extensions/)。
+
+扩展手法的设计参考了 [Apple 的平移与缩放说明](https://support.apple.com/en-mide/guide/final-cut-pro/verb8e5de9c/mac)、[Adobe 移轴模糊说明](https://helpx.adobe.com/ee/photoshop/using/blur-gallery.html)和 [Premiere 溶解转场说明](https://helpx.adobe.com/uk/premiere/desktop/add-video-effects/effects-and-transitions-library/list-of-video-dissolve-transitions.html)。
+
 ## 开发与验证
 
-[通用选项](web-ui/controls.js)由浏览器和命令行共用。[专属选项清单](web-ui/parameters.js)由本地引擎的计划函数和渲染时读取的字段生成。检查器使用固定种子采样、随机数区间端点和部分明确的边界修正。清单覆盖检测到的可编辑参数，不包含文字素材、字体引用和内部手法标识。罕见条件分支或后续加入的参数可能需要更新检查器。
+[通用选项](web-ui/data/controls.js)由浏览器和命令行共用。[专属选项清单](web-ui/data/parameters.js)由本地引擎的计划函数和渲染时读取的字段生成。检查器使用固定种子采样、随机数区间端点和部分明确的边界修正。清单覆盖检测到的可编辑参数，不包含文字素材、字体引用和内部手法标识。罕见条件分支或后续加入的参数可能需要更新检查器。
 
 修改引擎后，在仓库根目录运行以下命令。
 
