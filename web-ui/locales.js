@@ -85,24 +85,25 @@ const LOCALES = {
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "依次移除字符或笔画。",
       "退场·遮罩消隐（追加分2）。": "用遮罩逐渐隐藏文字。"
     },
-    "prompt": "请用 $video-cut-skill 自动剪辑我提供的素材，{action}（--technique {id}）。沿用我提供的文案和字幕，导出 MP4 和剪辑时间线。没有素材时，先用「video-cut」制作手法示例。",
+    "prompt": "请用 $video-cut-skill 剪辑我的素材，{action}。\n保留原文和字幕。若未提供素材，请用「video-cut」演示。\n导出 MP4 和剪辑时间线。",
     "action": {
-      "layout": "标题采用「{name}」布局",
+      "layout": "标题使用「{name}」布局",
       "enter": "让文字以「{name}」方式入场",
       "hold": "在文字停留时使用「{name}」动效",
       "exit": "让文字以「{name}」方式退场",
       "decor": "为文字添加「{name}」装饰",
       "treat": "对文字应用「{name}」处理",
       "bg": "在文字后方使用「{name}」背景",
-      "cam": "对镜头应用「{name}」运镜",
-      "fx": "在镜头中加入「{name}」特效",
-      "trans": "在相邻镜头之间使用「{name}」转场"
+      "cam": "使用「{name}」运镜",
+      "fx": "为画面添加「{name}」特效",
+      "trans": "用「{name}」转场衔接相邻镜头"
     },
     "techniqueLabel": "手法",
     "text": "文字",
-    "footagePrompt": "请用 $video-cut-skill 自动剪辑我提供的视频，{action}（--technique {id}）。不要添加文字，导出 MP4 和剪辑时间线。没有素材时，使用{sample}。",
-    "nightSample": "随附的无字月夜星空镜头",
-    "transitionSample": "随附的两个无字镜头，从月夜星空切到日落海面"
+    "footagePrompt": "请用 $video-cut-skill 剪辑我的视频，{action}。\n不添加文字。若未提供视频，{sample}。\n导出 MP4 和剪辑时间线。",
+    "nightSample": "请用随附的月夜星空镜头演示",
+    "transitionSample": "请用随附的两个镜头演示，从月夜星空切到日落海面",
+    "preview": "效果预览"
   },
   "en": {
     "title": "Technique browser",
@@ -192,7 +193,7 @@ const LOCALES = {
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "Remove letters or strokes in sequence.",
       "退场·遮罩消隐（追加分2）。": "Mask the text away."
     },
-    "prompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Keep my supplied text and captions. Export an MP4 and the edit timeline. If no source is available, demonstrate the technique with “video-cut”.",
+    "prompt": "Use $video-cut-skill to edit my material and {action}.\nKeep my original wording and captions. If no material is provided, use “video-cut” for the demo.\nExport an MP4 and the edit timeline.",
     "action": {
       "layout": "use the “{name}” title layout",
       "enter": "bring the text in with “{name}”",
@@ -207,9 +208,10 @@ const LOCALES = {
     },
     "techniqueLabel": "Technique",
     "text": "Text",
-    "footagePrompt": "Use $video-cut-skill to edit my footage and {action} (--technique {id}). Add no text. Export an MP4 and the edit timeline. If no footage is available, use {sample}.",
-    "nightSample": "the included moonlit night shot without titles",
-    "transitionSample": "the two included shots without titles, moving from the moonlit night to the ocean at sunset"
+    "footagePrompt": "Use $video-cut-skill to {action}.\nDo not add text. If I haven't provided footage, use {sample}.\nExport an MP4 and the edit timeline.",
+    "nightSample": "the included moonlit sky shot",
+    "transitionSample": "the moonlit sky shot followed by the ocean at sunset",
+    "preview": "Preview"
   },
   "ja": {
     "title": "手法ブラウザー",
@@ -297,7 +299,7 @@ const LOCALES = {
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "文字や画を順番に消します。",
       "退场·遮罩消隐（追加分2）。": "マスクで文字を隠します。"
     },
-    "prompt": "$video-cut-skill で提供した素材を自動編集し、{action}（--technique {id}）。指定した文言と字幕を使い、MP4 と編集タイムラインを書き出してください。素材がなければ「video-cut」で手法の見本を作成してください。",
+    "prompt": "$video-cut-skill で素材を編集し、{action}。\n元の文言と字幕はそのまま使い、素材がなければ「video-cut」で見本を作ってください。\nMP4 と編集タイムラインを書き出してください。",
     "action": {
       "layout": "タイトルを「{name}」で配置してください",
       "enter": "「{name}」で文字を登場させてください",
@@ -312,8 +314,9 @@ const LOCALES = {
     },
     "techniqueLabel": "手法",
     "text": "文字",
-    "footagePrompt": "$video-cut-skill で提供した映像を編集し、{action}（--technique {id}）。文字は追加せず、MP4 と編集タイムラインを書き出してください。素材がなければ、{sample}を使ってください。",
-    "nightSample": "付属の文字なしの月夜の映像",
-    "transitionSample": "月夜から夕暮れの海へと切り替わる、付属の文字なしの2カット"
+    "footagePrompt": "$video-cut-skill で映像を編集し、{action}。\n文字は追加せず、映像がなければ{sample}。\nMP4 と編集タイムラインを書き出してください。",
+    "nightSample": "付属の月夜の映像を使ってください",
+    "transitionSample": "月夜の空から夕暮れの海へ切り替えてください",
+    "preview": "プレビュー"
   }
 };

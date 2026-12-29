@@ -188,13 +188,15 @@ function localize() {
 const HAS_ENGINE = typeof window !== 'undefined' && window.J && window.J.previewPlan && window.J.Renderer && window.VideoCut;
 const PAGE_SIZE = 60;
 let cur = DATA.groups[0].id, q = '', tags = new Set(), page = 1;
-let anim = true;
+let anim = true, exactKey = false;
 
-/* ---------- URL state (?g=&page=&q=&t=&lang=&a=) ---------- */
+/* ---------- URL state (?g=&page=&q=&key=&t=&lang=&a=) ---------- */
 function readURL() {
   const p = new URLSearchParams(location.search);
   if (DATA.groups.some(g => g.id === p.get('g'))) cur = p.get('g');
-  if (p.get('q')) q = p.get('q');
+  const key = p.get('key');
+  exactKey = !!key && groupOf(cur).items.some(it => it.key === key);
+  q = exactKey ? key : p.get('q') || '';
   if (p.get('t')) p.get('t').split(',').filter(t => Object.hasOwn(ui.tags, t)).forEach(t => tags.add(t));
   if (p.get('a') === '0') anim = false;
   page = Math.max(1, parseInt(p.get('page'), 10) || 1);
@@ -204,7 +206,7 @@ function writeURL() {
   p.set('g', cur);
   p.set('lang', lang);
   if (page > 1) p.set('page', page);
-  if (q.trim()) p.set('q', q.trim());
+  if (q.trim()) p.set(exactKey ? 'key' : 'q', q.trim());
   if (tags.size) p.set('t', [...tags].join(','));
   if (!anim) p.set('a', '0');
   const qs = p.toString();
@@ -336,7 +338,11 @@ function filterButton(label, className, onClick) {
 }
 
 function switchGroup(id) {
-  if (id === cur) return;
+  if (id === cur && !exactKey) return;
+  if (exactKey) {
+    exactKey = false;
+    search.value = q = '';
+  }
   cur = id;
   page = 1;
   updateFilters();
@@ -390,6 +396,7 @@ function render() {
   const ql = q.trim().toLowerCase();
   const list = g.items.filter(it => {
     if (tags.size && !it.tags.some(t => tags.has(t))) return false;
+    if (exactKey) return it.key === q;
     if (!ql) return true;
     const fields = [it.key, it.zh, it.name, ...LABELS[g.id][it.key], it.desc, it.src, it.ae, ...it.tags];
     for (const locale of Object.values(LOCALES)) {
@@ -481,7 +488,14 @@ function promptText(g, it) {
   const action = ui.action[g.id].replace('{name}', nameOf(g, it));
   const template = textGroups.includes(g.id) ? ui.prompt :
     ui.footagePrompt.replace('{sample}', g.id === 'trans' ? ui.transitionSample : ui.nightSample);
-  return template.replace('{action}', action).replace('{id}', g.id + '/' + it.key);
+  const preview = new URL(location.href);
+  preview.search = new URLSearchParams({g: g.id, lang, key: it.key});
+  preview.hash = '';
+  return [
+    template.replace('{action}', action),
+    '--technique ' + g.id + '/' + it.key,
+    ui.preview + ' ' + preview.href
+  ].join('\n');
 }
 async function copyPrompt(g, it) {
   const text = promptText(g, it);
@@ -508,7 +522,7 @@ function toast(msg) {
 
 readURL();
 search.value = q;
-search.addEventListener('input', e => { q = e.target.value; page = 1; render(); });
+search.addEventListener('input', e => { exactKey = false; q = e.target.value; page = 1; render(); });
 language.onchange = () => {
   lang = language.value;
   try { localStorage.setItem(preference, lang); } catch {}
