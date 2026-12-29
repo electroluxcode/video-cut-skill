@@ -1,12 +1,13 @@
 import hashlib
 import unittest
-from scripts.runtime_paths import BROWSER
-from scripts.techniques import catalog, locales, names, search
+from scripts.runtime_paths import BROWSER, ROOT
+from scripts.build_sources import index_sources
+from scripts.techniques import catalog, locales, names, search, sources, notes, description
 
 
 class CatalogTests(unittest.TestCase):
     def test_upstream_catalog_preserved(self):
-        data = BROWSER.read_bytes().split(b"const DATA = ", 1)[1].splitlines()[0]
+        data = BROWSER.with_name("catalog.js").read_bytes().split(b"const DATA = ", 1)[1].splitlines()[0]
         self.assertEqual(hashlib.sha256(data).hexdigest(),
                          "6bb692da33b4ff70721b89d501ae8d0e9b5b70d81a4f099175dadf31d835c935")
 
@@ -35,6 +36,31 @@ class CatalogTests(unittest.TestCase):
                 rows = list(search(groups, tags, lang=lang))
                 self.assertEqual(len(rows), 1715)
                 self.assertTrue(all(r["title"] and r["desc"] and r["category"] for r in rows))
+
+    def test_implementation_locations(self):
+        self.assertEqual(index_sources(), sources())
+        files = {}
+        for group, items in sources().items():
+            for key, ref in items.items():
+                path, line = ref.split(":")
+                if path not in files:
+                    files[path] = (ROOT / path).read_text("utf8").splitlines()
+                self.assertIn(key, files[path][int(line)-1], ref)
+        self.assertNotEqual(sources()["enter"]["cut"], sources()["exit"]["cut"])
+        self.assertIn("video-cut.js", sources()["fx"]["chroma"])
+
+    def test_visual_notes(self):
+        groups, tags = catalog()
+        for group in groups:
+            gid = group["id"]
+            if gid in {"cam", "trans", "fx"}:
+                self.assertEqual(set(notes()[gid]), set(names()[gid]))
+                for lang in locales():
+                    descriptions = [description(gid, it, lang) for it in group["items"]]
+                    self.assertEqual(len(set(descriptions)), len(descriptions))
+        result, = search(groups, tags, "双环边缘", group="trans")
+        self.assertEqual(result["key"], "irisOpen")
+        self.assertEqual(result["source"], sources()["trans"]["irisOpen"])
 
     def test_cross_language_search(self):
         groups, tags = catalog()

@@ -20,8 +20,30 @@ def names():
     return _data(BROWSER.with_name("names.js"), "LABELS")
 
 
+@cache
+def notes():
+    return _data(BROWSER.with_name("notes.js"), "NOTES")
+
+
+@cache
+def sources():
+    return _data(BROWSER.with_name("sources.js"), "SOURCE_REFS")
+
+
+def description(gid, item, lang):
+    key = item["key"]
+    idx = ("zh", "en", "ja").index(lang)
+    note = notes().get(gid, {}).get(key)
+    if note:
+        text = note[idx]
+    else:
+        title = (*names()[gid][key], item["name"])[idx]
+        text = locales()[lang]["methods"][gid].format(name=title)
+    return text + ("." if lang == "en" else "。")
+
+
 def catalog():
-    return _data(BROWSER, "DATA")["groups"], locales()["zh"]["tags"]
+    return _data(BROWSER.with_name("catalog.js"), "DATA")["groups"], locales()["zh"]["tags"]
 
 
 def search(groups, tags, query="", group=None, tag=None, lang="zh"):
@@ -36,21 +58,20 @@ def search(groups, tags, query="", group=None, tag=None, lang="zh"):
                 continue
             key = item["key"]
             zh, en = names()[gid][key]
-            prefix = item["desc"].removesuffix(section["role"] + "。")
+            ref = sources()[gid][key]
             if query:
-                fields = [key, zh, en, item["name"], item["zh"], item["src"], item["ae"],
+                fields = [ref, key, zh, en, item["name"], item["zh"], item["src"], item["ae"],
                           item["desc"], *item["tags"]]
-                for loc in locales().values():
-                    fields.extend([loc["roles"][gid], loc["details"].get(prefix)])
+                for code, loc in locales().items():
+                    fields.append(description(gid, item, code))
                     fields.extend(loc["tags"][t] for t in item["tags"])
                 if not any(query in f.casefold() for f in fields if f):
                     continue
             title = {"zh": zh, "ja": item["name"], "en": en}[lang]
-            detail = ui["details"].get(prefix, "")
-            desc = (detail + (" " if lang == "en" and detail else "") + ui["roles"][gid])
+            desc = description(gid, item, lang)
             labels = tags if lang == "zh" else ui["tags"]
             yield {"key": key, "name": item["name"], "zh": zh, "en": en, "title": title,
-                   "group": gid, "category": ui["groups"][gid], "desc": desc, "tags": item["tags"],
+                   "source": ref, "group": gid, "category": ui["groups"][gid], "desc": desc, "tags": item["tags"],
                    "tag_names": [labels[t] for t in item["tags"]]}
 
 

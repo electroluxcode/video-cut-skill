@@ -31,6 +31,7 @@ def main():
     search.add_argument("--limit", type=int, default=15)
     view = commands.add_parser("preview", help="打开手法浏览器")
     view.add_argument("--query")
+    view.add_argument("--technique", metavar="GROUP/KEY", help="直接打开单项详情")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
     for command in (search, view):
         command.add_argument("--lang", choices=["zh", "en", "ja"], help="手法语言")
@@ -39,12 +40,12 @@ def main():
 
     args = parser.parse_args()
     try:
+        if getattr(args, "technique", None) and not any(
+                args.technique == f"{g['id']}/{it['key']}" for g in groups for it in g["items"]):
+            parser.error("未知手法，请使用手法浏览器中的 GROUP/KEY")
         if args.command == "cut":
             if not args.inputs and not args.technique:
                 parser.error("请提供素材或指定 --technique 制作手法示例")
-            if args.technique and not any(args.technique == f"{g['id']}/{it['key']}"
-                                          for g in groups for it in g["items"]):
-                parser.error("未知手法，请使用手法浏览器中的 GROUP/KEY")
             cut.edit(args)
         elif args.command == "techniques":
             if args.limit < 1:

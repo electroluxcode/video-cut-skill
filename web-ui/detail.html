@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>video-cut</title>
+<style>
+  :root { color-scheme:dark; --ink:#f4d21f; --muted:#b8b8bd; --line:#303034; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0d0d0d; color:#f7f7f8; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  nav { border-bottom:1px solid var(--line); }
+  nav>div,main { max-width:1000px; margin:auto; padding:0 24px; }
+  nav>div,header,.actions,.transport,footer { display:flex; align-items:center; gap:12px; }
+  nav>div { height:54px; }
+  strong { color:var(--ink); font:700 15px Arial,sans-serif; letter-spacing:.08em; }
+  a { color:var(--muted); text-decoration:none; }
+  a:hover { color:var(--ink); text-decoration:underline; }
+  select,button { border:1px solid #414144; border-radius:24px; background:#202023; padding:8px 15px;
+                  color:inherit; cursor:pointer; font:inherit; font-size:13px; }
+  select { margin-left:auto; }
+  button:hover { border-color:var(--ink); }
+  #copy { color:#181819; font-weight:600; background:var(--ink); border-color:var(--ink); }
+  header { margin:25px 0 16px; justify-content:space-between; flex-wrap:wrap; }
+  h1 { margin:2px 0 0; font-size:24px; line-height:1.35; }
+  small,output,code { font:13px Consolas,monospace; color:var(--muted); }
+  #group { color:var(--ink); }
+  figure { margin:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#171719; }
+  canvas { width:100%; aspect-ratio:16/9; display:block; max-height:58vh; object-fit:contain; cursor:pointer; }
+  .transport { padding:10px 16px; border-top:1px solid var(--line); }
+  #play { border:0; padding:0; width:32px; height:32px; border-radius:50%; color:#111; background:#f9f9f9; font:700 14px Arial; }
+  input { accent-color:var(--ink); flex:1; min-width:0; cursor:pointer; }
+  #description { margin:19px 0 4px; font-size:16px; }
+  #note { margin:0; color:var(--muted); font-size:13px; }
+  footer { border-top:1px solid var(--line); margin:19px 0 35px; padding-top:14px; color:var(--muted); flex-wrap:wrap; gap:6px 14px; }
+  code { overflow-wrap:anywhere; }
+  #source { text-decoration:underline; text-underline-offset:3px; }
+  #source:hover code { color:var(--ink); }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:28px; opacity:0; pointer-events:none;
+           background:white; color:black; border-radius:24px; padding:9px 18px; }
+  #toast.show { opacity:1; }
+  @media(max-width:620px) {
+    nav>div,main { padding:0 14px; }
+    header { margin:16px 0; gap:14px; }
+    h1 { font-size:21px; }
+    .actions { gap:8px; }
+    .transport { padding:10px; gap:6px; }
+    output { font-size:11px; }
+    nav>div { gap:8px; }
+    select { max-width:104px; }
+  }
+</style>
+</head>
+<body>
+<nav><div>
+  <strong>video-cut</strong>
+  <a href="index.html" id="library"></a>
+  <select id="lang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select>
+</div></nav>
+<main>
+  <p id="error" role="alert" hidden></p>
+  <article hidden>
+    <header>
+      <div><small><span id="group"></span>　/　<span id="id"></span></small><h1></h1></div>
+      <div class="actions"><button id="link"></button><button id="copy"></button></div>
+    </header>
+    <figure>
+      <canvas width="1280" height="720"></canvas>
+      <div class="transport">
+        <button id="play"></button>
+        <input id="seek" type="range" min="0" step="1" value="0">
+        <output for="seek"></output>
+      </div>
+    </figure>
+    <p id="description"></p>
+    <p id="note"></p>
+    <footer><span id="sourceLabel"></span><a id="source"><code></code></a></footer>
+  </article>
+</main>
+<div id="toast" role="status"></div>
+<script src="locales.js"></script>
+<script src="names.js"></script>
+<script src="technique_browser_engine.js"></script>
+<script src="video-cut.js"></script>
+<script src="catalog.js"></script>
+<script src="notes.js"></script>
+<script src="sources.js"></script>
+<script src="preview.js"></script>
+<script>
+const el = selector => document.querySelector(selector);
+const params = new URLSearchParams(location.search);
+const g = groupOf(params.get('g'));
+const it = g?.items.find(i => i.key === params.get('key'));
+const plan = it && planFor(g.id, it.key);
+const seek = el('#seek'), play = el('#play'), canvas = el('canvas');
+const ctx = canvas.getContext('2d');
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let elapsed = 0, last = null, raf;
+
+function updatePlay() {
+  play.textContent = playing ? 'Ⅱ' : '▶';
+  play.setAttribute('aria-label', playing ? ui.pause : ui.play);
+  play.title = playing ? ui.pause : ui.play;
+}
+function localize() {
+  ui = LOCALES[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  el('#lang').value = lang;
+  el('#lang').setAttribute('aria-label', ui.language);
+  el('#library').textContent = '← ' + ui.back;
+  el('#library').href = 'index.html?' + new URLSearchParams({lang, ...g && {g:g.id}});
+  if (!plan) {
+    el('#error').hidden = false;
+    el('#error').textContent = it ? ui.error : ui.invalid;
+    return;
+  }
+  const title = nameOf(g, it);
+  document.title = title + ' · ' + ui.groups[g.id] + ' · video-cut';
+  el('article').hidden = false;
+  el('h1').textContent = title;
+  el('#group').textContent = ui.groups[g.id];
+  el('#id').textContent = g.id + '/' + it.key;
+  el('#description').textContent = description(g, it);
+  const hint = {cam:'demo', fx:'fxDemo', trans:'transDemo'}[g.id];
+  el('#note').textContent = hint ? ui[hint] : '';
+  el('#copy').textContent = ui.copy;
+  el('#link').textContent = ui.copyLink;
+  el('#sourceLabel').textContent = ui.source;
+  const ref = SOURCE_REFS[g.id][it.key];
+  const [file, line] = ref.split(':');
+  const src = new URL('../' + file, location.href);
+  el('#source code').textContent = ref;
+  el('#source').href = src.protocol === 'file:' ? 'vscode://file' + src.pathname + ':' + line : src.href + '#L' + line;
+  canvas.setAttribute('aria-label', title);
+  seek.setAttribute('aria-label', ui.scrub);
+  updatePlay();
+}
+function paint() {
+  drawThumb(ctx, plan, g.id, elapsed);
+  seek.value = Math.floor(elapsed);
+  el('output').textContent = (elapsed / 1000).toFixed(2) + ' / ' + (seek.max / 1000).toFixed(2) + 's';
+}
+function tick(now) {
+  if (last === null || now - last >= 1000 / 30) {
+    elapsed = (elapsed + (last === null ? 0 : now - last)) % Number(seek.max);
+    last = now;
+    paint();
+  }
+  raf = requestAnimationFrame(tick);
+}
+function setPlaying(value) {
+  playing = value;
+  last = null;
+  cancelAnimationFrame(raf);
+  if (playing) raf = requestAnimationFrame(tick);
+  updatePlay();
+}
+el('#lang').onchange = e => {
+  lang = e.target.value;
+  try { localStorage.setItem(preference, lang); } catch {}
+  if (it) history.replaceState(null, '', detailURL(g, it));
+  localize();
+};
+localize();
+if (plan) {
+  seek.max = Math.round(cycleSeconds(plan, g.id) * 1000);
+  play.onclick = canvas.onclick = () => setPlaying(!playing);
+  seek.oninput = () => {
+    setPlaying(false);
+    elapsed = Math.min(Number(seek.value), Number(seek.max) - 1);
+    paint();
+  };
+  el('#copy').onclick = () => copyPrompt(g, it);
+  el('#link').onclick = () => copyText(detailURL(g, it), ui.linkCopied);
+  if (!playing) elapsed = Number(seek.max) * 0.45;
+  paint();
+  setPlaying(playing);
+}
+</script>
+</body>
+</html>

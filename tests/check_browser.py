@@ -84,6 +84,48 @@ def check_filters(page):
     page.set_viewport_size({"width": 1280, "height": 760})
 
 
+def check_detail(page):
+    source = (ROOT / "web-ui/detail.html").as_uri()
+    for group, key in [("cam","push"), ("fx","chroma"), ("trans","irisOpen"), ("enter","cut"), ("exit","cut")]:
+        page.goto(f"{source}?g={group}&key={key}&lang=zh")
+        assert page.locator("article").is_visible()
+        assert page.locator("#id").inner_text() == f"{group}/{key}"
+        page.wait_for_function("Number(document.querySelector('#seek').value)>50")
+        page.locator("#play").click()
+        assert page.locator("#play").get_attribute("aria-label") == "播放"
+        page.locator("#seek").fill("300")
+        first = page.evaluate("canvas.toDataURL()")
+        page.locator("#seek").fill("1400" if group != "trans" else "2175")
+        if group == "fx":
+            page.locator("#seek").fill("490")
+        if group in ["cam","fx","trans"]:
+            assert first != page.evaluate("canvas.toDataURL()"), group
+        page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
+            value: {writeText: async text => {window.copied = text;}}
+        })""")
+        for code in ["en","ja","zh"]:
+            page.select_option("#lang", code)
+            assert page.url.endswith(f"&lang={code}")
+            page.locator("#link").click()
+            assert page.evaluate("window.copied") == page.url
+            page.locator("#copy").click()
+            prompt = page.evaluate("window.copied")
+            assert prompt.endswith(page.url) and f"--technique {group}/{key}" in prompt
+            path, line = page.locator("code").inner_text().split(":")
+            assert key in (ROOT / path).read_text("utf8").splitlines()[int(line)-1]
+            assert page.locator("#source").get_attribute("href").endswith(path+":"+line)
+        page.set_viewport_size({"width":375,"height":750})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width":1280,"height":760})
+        page.locator("#play").click()
+        page.wait_for_function("playing")
+    page.goto(source + "?g=cam&key=bogus&lang=zh")
+    assert page.locator("#error").is_visible() and not page.locator("article").is_visible()
+    page.locator("#library").click()
+    page.wait_for_selector("#grid .card", timeout=4000)
+    assert page.locator("#grid .card").count() == 60
+
+
 def check():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -94,6 +136,7 @@ def check():
         page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
         page.context.set_offline(True)
         check_filters(page)
+        check_detail(page)
         page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&s=hrCurse&q=xdRipple&a=0&t=calm")
         page.wait_for_selector('#grid canvas[data-k="xdRipple"][data-ready="1"]')
         assert page.locator("#grid .card").count() == 1
@@ -116,8 +159,11 @@ def check():
             assert title in prompt and "--technique layout/xdRipple" in prompt
             preview = browser.new_page(offline=True)
             preview.goto(prompt.split()[-1])
-            assert preview.locator("#q").input_value() == "xdRipple"
-            assert preview.locator(".nm").all_text_contents() == [title]
+            assert page.locator(".detail-link").get_attribute("href") == preview.url
+            assert preview.locator("h1").all_text_contents() == [title]
+            assert preview.locator("canvas").count() == 1 and not preview.locator("#grid,aside").count()
+            assert preview.locator("#source code").inner_text() in prompt
+            assert preview.locator("#id").inner_text() == "layout/xdRipple"
             assert preview.locator("#lang").input_value() == lang
             preview.close()
             assert page.evaluate(r"""() => DATA.groups.every(g => g.items.every(it => {
@@ -127,13 +173,15 @@ def check():
               const params = link.searchParams;
               const text = lines.join('\n');
               return last === ui.preview + ' ' + link.href
-                && link.origin === location.origin && link.pathname === location.pathname && !link.hash
+                && link.origin === location.origin && link.pathname === new URL('detail.html',location.href).pathname && !link.hash
                 && [...params].length === 3 && params.get('g') === g.id
                 && params.get('key') === it.key && params.get('lang') === lang
                 && text.includes('$video-cut-skill') && text.includes(nameOf(g, it))
-                && lines.at(-1) === '--technique ' + g.id + '/' + it.key
-                && (textGroups.includes(g.id) || !text.includes('video-cut', text.indexOf('-skill') + 6))
-                && (textGroups.includes(g.id) || text.includes(g.id === 'trans' ? ui.transitionSample : ui.gridSample))
+                && lines.at(-1) === ui.source + ' ' + SOURCE_REFS[g.id][it.key]
+                && lines.at(-2) === '--technique ' + g.id + '/' + it.key
+                && (textGroups.includes(g.id) || !lines.slice(0,2).join(' ').includes('video-cut', text.indexOf('-skill') + 6))
+                && (textGroups.includes(g.id) || text.includes(g.id === 'trans' ? ui.transInput : ui.shotInput))
+                && (!NOTES[g.id]?.[it.key] || text.includes(description(g,it)))
                 && !text.includes('JIZURA') && !text.includes(it.src) && (!it.ae || !text.includes(it.ae))
                 && !text.includes('undefined') && !text.includes('{');
             }))"""), lang
@@ -142,7 +190,7 @@ def check():
         preview.goto(page.evaluate("""() => {
             const g = groupOf('fx');
             const it = g.items.find(a => g.items.some(b => a !== b && b.key.includes(a.key)));
-            return promptText(g, it).split(' ').at(-1);
+            return new URL('?g=fx&key=' + it.key, location.href).href;
         }"""))
         key = preview.locator("#q").input_value()
         assert key and preview.locator("#grid .card").count() == 1
