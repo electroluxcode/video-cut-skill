@@ -27,18 +27,28 @@
   let segments;
   if (cues) {
     // Independent cue plans preserve real gaps, including sub-second ones.
+    if (duration) cues = cues.filter(c => c.start < duration)
+      .map(c => ({...c, end: Math.min(c.end, duration)}));
+    if (!cues.length) throw Error('字幕均在成片时长之外');
     segments = cues.map(({start, end, text}, i) => {
       const overrides = {0: {single: true, ...(overlay ? {
         layout: 'lowerThird', enter: 'riseMask', hold: 'still', exit: 'cut',
         decor: [], treat: 'hardShadow', cam: 'push'
       } : {})}};
-      const plan = J.plan({...project, seed: project.seed + i, overrides, lyrics: text,
+      // Full-width stand-ins stop the planner from interpreting subtitle punctuation.
+      const lyrics = text.replace(/^#/, '＃').replace(/^\[/, '［').replaceAll('/', '／')
+        .replaceAll('|', '｜').replaceAll('*', '＊').replace(/!$/, '！');
+      const plan = J.plan({...project, seed: project.seed + i, overrides, lyrics,
         timing: {...project.timing, lastDur: end - start}}, null);
-      if (overlay) {
-        for (const cut of plan.cuts) {
+      for (const cut of plan.cuts) {
+        cut.text = cut.lineText = text;
+        if (overlay) {
           cut.scheme = 0;
           cut.line = i;
-          Object.assign(cut.params, {side: 'left', bar: 'line', label: 'no', lift: 0});
+          cut.note = J.fmtTime(start);
+          cut.bg = 'none';
+          Object.assign(cut.params, {side: 'left', bar: 'line', label: 'copy', lift: 0,
+            font: plan.style.fonts.display[0]});
         }
       }
       record(plan, start, end);
@@ -61,7 +71,7 @@
     if (segment && time >= segment.start) {
       const plan = segment.plan;
       renderer.frame(ctx, plan, time - segment.start, {
-        scale: width / plan.W, transparent: overlay, noHud: overlay, noPost: overlay
+        scale: width / plan.W, transparent: overlay, noHud: overlay, noPost: overlay, noGhost: overlay
       });
     } else if (!overlay) {
       ctx.fillStyle = segments[0].plan.style.schemes[0].bg;

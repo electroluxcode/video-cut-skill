@@ -3,10 +3,11 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 
 from scripts.cut import subtitles
-from scripts.media import FFMPEG, FPS, intervals, probe, run
+from scripts.media import FFMPEG, FPS, intervals, probe, run, timeline
 from scripts.runtime_paths import ROOT
 
 
@@ -14,6 +15,13 @@ class TimingTests(unittest.TestCase):
     def test_silent_or_no_audio(self):
         self.assertEqual(list(intervals(4, [(0, 4)], [], None)), [(0, 4)])
         self.assertEqual(list(intervals(4, [], [], None)), [(0, 4)])
+
+    @patch("scripts.media.detect", return_value=([], [2, 4, 6, 8]))
+    def test_cap_resamples_and_retimes(self, detect):
+        shots = timeline([{"duration": 10}], False, 1, 3)
+        self.assertEqual([s["in"] for s in shots], [0.5, 4.5, 8.5])
+        self.assertEqual([s["start"] for s in shots], [0, 1, 2])
+        self.assertEqual(len(timeline([{"duration": 10}], False, None, 1)), 1)
 
     def test_shot_centers(self):
         self.assertEqual(list(intervals(7, [], [3], 2)), [(0.5, 2.5), (4, 6)])
@@ -47,9 +55,10 @@ class ExportTests(unittest.TestCase):
                       "-f", "lavfi", "-i", "anoisesrc=d=4:r=48000:seed=4321",
                       "-af", "volume=0:enable='between(t,1,3)'", str(self.work / "input.mp4")])
         (self.work / "测试.srt").write_text(
-            "1\n00:00:03,100 --> 00:00:03,900\n退潮后", encoding="utf-8")
+            "1\n00:00:03,100 --> 00:00:03,900\n#video-cut / A|B!", encoding="utf-8")
         report = self.cut("input.mp4", "--titles", "测试.srt", "--gif")
         self.assertEqual(len(report["shots"]), 2)
+        self.assertEqual(report["cuts"][0]["text"], "#video-cut / A|B!")
         self.assertAlmostEqual(report["duration"], 2.24, delta=0.08)
         self.assertAlmostEqual(report["cuts"][0]["start"], 1.34, delta=0.07)
         self.assertTrue(probe(self.out / "edit.mp4")["audio"])

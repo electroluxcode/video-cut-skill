@@ -17,6 +17,7 @@ def main():
     edit.add_argument("--output-dir", "-o", type=Path)
     edit.add_argument("--keep-silence", action="store_true", help="保留长静音")
     edit.add_argument("--shot-seconds", type=float, help="识别画面切换，限制每镜保留秒数")
+    edit.add_argument("--max-shots", type=int, help="从视频中按时间顺序均匀选取，最多保留指定镜数")
     edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
     edit.add_argument("--style", help="文字风格，如 noir 或 paper")
     edit.add_argument("--seed", type=int)

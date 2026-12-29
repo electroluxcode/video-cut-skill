@@ -69,16 +69,24 @@ def intervals(duration, gaps, scenes, shot_seconds):
             yield a, b
 
 
-def timeline(sources, trim, shot_seconds):
+def timeline(sources, trim, shot_seconds, max_shots=None):
+    candidates = []
+    for i, source in enumerate(sources):
+        gaps, scenes = detect(source, trim, shot_seconds or max_shots)
+        spans = intervals(source["duration"], gaps, scenes, shot_seconds)
+        candidates.extend((i, a, b) for a, b in spans)
+    if max_shots and len(candidates) > max_shots:
+        last = len(candidates) - 1
+        indices = ([last // 2] if max_shots == 1 else
+                   [round(i * last / (max_shots - 1)) for i in range(max_shots)])
+        candidates = [candidates[i] for i in indices]
     shots = []
     frame = 0
-    for i, source in enumerate(sources):
-        gaps, scenes = detect(source, trim, shot_seconds)
-        for start, end in intervals(source["duration"], gaps, scenes, shot_seconds):
-            count = max(1, round((end - start) * FPS))
-            shots.append({"source": i, "in": round(start, 6), "out": round(end, 6),
-                          "start": frame / FPS, "end": (frame + count) / FPS, "frames": count})
-            frame += count
+    for i, start, end in candidates:
+        count = max(1, round((end - start) * FPS))
+        shots.append({"source": i, "in": round(start, 6), "out": round(end, 6),
+                      "start": frame / FPS, "end": (frame + count) / FPS, "frames": count})
+        frame += count
     return shots
 
 
@@ -91,7 +99,7 @@ def encoder(sources, shots, size, motion, target):
     if motion:
         cmd.extend(["-f", "image2pipe", "-framerate", str(FPS), "-c:v", "png", "-i", "pipe:0"])
     graph = []
-    audio = any(s["audio"] for s in sources)
+    audio = any(sources[shot["source"]]["audio"] for shot in shots)
     inputs = []
     for n, shot in enumerate(shots):
         i = shot["source"]
@@ -115,7 +123,15 @@ def encoder(sources, shots, size, motion, target):
                      ("[audio]" if audio else ""))
         if motion:
             graph.append(f"[base][{len(sources)}:v]overlay=eof_action=pass:repeatlast=0[video]")
-        cmd += ["-filter_complex", ";".join(graph), "-map", "[video]" if motion else "[base]"]
+        # Use a file for large timelines so Windows can launch the encoder.
+        filters = ";".join(graph)
+        if len(filters) > 16000:
+            script = target.with_suffix(".ffgraph")
+            script.write_text(filters, encoding="ascii")
+            cmd += ["-/filter_complex", str(script)]
+        else:
+            cmd += ["-filter_complex", filters]
+        cmd += ["-map", "[video]" if motion else "[base]"]
         if audio:
             cmd += ["-map", "[audio]", "-c:a", "aac", "-b:a", "160k"]
     cmd += ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p",

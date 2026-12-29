@@ -18,6 +18,11 @@ def seconds(value):
     return sum(float(n) * 60**i for i, n in enumerate(reversed(value.replace(",", ".").split(":"))))
 
 
+def mapped(shot, time):
+    progress = (time - shot["in"]) / (shot["out"] - shot["in"])
+    return shot["start"] + progress * (shot["end"] - shot["start"])
+
+
 def subtitles(text, shots):
     cues = []
     for block in re.split(r"\n[ \t]*\n", text.strip()):
@@ -33,8 +38,6 @@ def subtitles(text, shots):
                      if s["in"] < end and s["out"] > start]
             if not spans:
                 continue
-            def mapped(s, t):
-                return s["start"] + (t - s["in"]) * (s["end"] - s["start"]) / (s["out"] - s["in"])
             start = mapped(spans[0][0], spans[0][1])
             end = mapped(spans[-1][0], spans[-1][2])
         if cues and start < cues[-1]["end"] - 1e-6:
@@ -92,6 +95,8 @@ def edit(args):
         titles, inputs = inputs[0], []
     if titles and titles.suffix.lower() not in TEXT:
         raise ValueError("标题文件应为 SRT、VTT、LRC、TXT 或工程 JSON")
+    if args.max_shots is not None and (args.max_shots < 1 or not inputs):
+        raise ValueError("--max-shots 适用于视频输入，请指定正整数")
     if args.shot_seconds is not None and not (0.1 <= args.shot_seconds < math.inf):
         raise ValueError("--shot-seconds 至少为 0.1 秒")
     out = (args.output_dir or WORKSPACE / args.inputs[0].stem).resolve()
@@ -101,7 +106,7 @@ def edit(args):
         if (out / name).exists():
             raise ValueError(f"已保留 {out / name}，请另选 --output-dir")
     sources = [media.probe(p) for p in inputs]
-    shots = media.timeline(sources, not args.keep_silence, args.shot_seconds)
+    shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, args.max_shots)
     aspect = args.aspect or ("9:16" if sources and sources[0]["height"] > sources[0]["width"] else "16:9")
     ratio = list(map(int, aspect.split(":")))
     size = [2 * round(args.size * n / min(ratio) / 2) for n in ratio]
