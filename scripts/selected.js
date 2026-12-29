@@ -43,7 +43,7 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, d
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
   const renderer = new J.Renderer();
-  VideoCut.prepareFootage(plan, group, key);
+  VideoCut.prepareFootage(plan, group, key, demo);
   let updateFrame;
   if (demo) {
     renderer.drawCut = VideoCut.drawGridShot;
@@ -65,7 +65,8 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, d
     };
   }
   window.renderFrame = (i, rgba) => {
-    const t = i / fps;
+    const elapsed = i / fps;
+    const t = demo && group === 'fx' ? VideoCut.effectTime(plan.events[0], elapsed) : elapsed;
     updateFrame?.(t, rgba);
     renderer.frame(ctx, plan, t, {scale: width / plan.W, noGhost: true, noHud: true, noPost: group !== 'fx'});
     return canvas.toDataURL('image/png').split(',')[1];

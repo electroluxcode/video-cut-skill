@@ -3979,7 +3979,7 @@ class Renderer {
     if (allowFilter && mainCut && J.CAMERA[mainCut.cam] && mainCut.cam !== 'push') {
       try {
         const e0 = this.makeEnv(ctx, plan, mainCut, sc, { pass: 'main', t: tq, lt: tq - mainCut.start, ltb: tq - mainCut.start, step, scale, allowFilter, energy, beat: beatInfo });
-        const c0 = J.CAMERA[mainCut.cam].get(e0, mainCut.camP || {});
+        const c0 = (mainCut.demoCamera || J.CAMERA[mainCut.cam]).get(e0, mainCut.camP || {});
         if (c0 && c0.blur > 0.4) layerBlur = c0.blur;
       } catch (e) {}
       if (layerBlur) {
@@ -4011,7 +4011,7 @@ class Renderer {
       const W = env.W, H = env.H;
       // camera move for this cut (default: slow push-in)
       let cam = null;
-      const CD = J.CAMERA[cut.cam] || J.CAMERA.push;
+      const CD = cut.demoCamera || J.CAMERA[cut.cam] || J.CAMERA.push;
       try { cam = CD.get(env, cut.camP || {}); } catch (e) { cam = null; }
       cam = cam || {};
       const cs = cam.s ?? 1;
@@ -54965,7 +54965,7 @@ fx('tzColumnShift', { name: '段ずらし', en: 'Column Shift', tags: ['graphic'
 fx('tzRegTicks', { name: 'トンボ点滅', en: 'Register Marks', tags: ['editorial', 'graphic', 'glitch'], w: 0.9, dur: 6, amp: 1, mid: true, ae: 'flash',
   draw(ctx, ev, k, I) {
     if (!(k < 0.3 || (k >= 0.45 && k < 0.82))) return;
-    const { cw, ch, sc } = I, m = Math.min(cw, ch), w = hairPx(I), ins = m * 0.07, len = m * 0.04, gap = m * 0.012;
+    const { cw, ch, sc } = I, m = Math.min(cw, ch), w = hairPx(I) * (ev.demo ? 2 : 1), ins = m * 0.07, len = m * (ev.demo ? 0.068 : 0.04), gap = m * 0.012;
     ctx.fillStyle = ctx.strokeStyle = popC(sc); ctx.lineWidth = w; ctx.globalAlpha = clamp(amp1(ev));
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const x = sx < 0 ? ins : cw - ins, y = sy < 0 ? ins : ch - ins;

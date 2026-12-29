@@ -230,7 +230,7 @@ function planFor(g, k) {
   try {
     J.setLang('en');
     const sample = J.previewPlan(projectFor(), g, k);
-    plan = textGroups.includes(g) ? VideoCut.apply(sample, {group: g}) : VideoCut.prepareFootage(sample, g, k);
+    plan = textGroups.includes(g) ? VideoCut.apply(sample, {group: g}) : VideoCut.prepareFootage(sample, g, k, true);
   } catch (e) { console.warn(g, k, e); }
   if (planCache.size > 900) planCache.delete(planCache.keys().next().value);
   planCache.set(id, plan);
@@ -243,10 +243,22 @@ function previewTime(plan, g, now) {
   const u = anim ? now / 1000 : ({trans: freeze, exit: 0.45}[g] ?? 1.1);
   if (g === 'enter') return c.start + ((u % 1.5) / 1.5) * Math.max(0.3, c.inDur);
   if (g === 'exit') { const od = Math.max(0.3, c.outDur || 0.5); return c.end - od + ((u % 1.5) / 1.5) * od; }
-  if (g === 'trans') return c.start + ((u % 1.7) / 1.7) * (c.transDur || 0.35);
+  if (g === 'trans') {
+    // Show both endpoints long enough to compare the two subjects.
+    const progress = anim ? (u % 2.5 - 0.45) / 1.4 : freeze / 1.7;
+    return c.start + progress * c.transDur;
+  }
+  if (g === 'cam') {
+    // Let fast kicks finish before restarting, without looping a long static tail.
+    const quick = ['barrelRoll','focusIn','knTiltKick','knRushIn','whipIn','kzSkidStop','bounce','jelly','kzKnockback','tzItalicSet'].includes(c.cam);
+    if (quick) return anim ? (u % 1.65) * 0.55 : 0.125;
+    return anim ? u % c.dur : c.dur * 0.9;
+  }
   if (g === 'fx') {
     const event = plan.events[0];
-    return anim ? u % 1.05 : event.t + event.dur * (event.type === 'hrSignalLoss' ? 0.25 : 0.36);
+    // Stretch short events over the preview cycle, leaving a clean comparison frame.
+    const freezeAt = {hrSignalLoss: 0.25, tzRegTicks: 0.18, shake: 0.06};
+    return anim ? VideoCut.effectTime(event, u) : event.t + event.dur * (freezeAt[event.type] ?? 0.36);
   }
   // Compare layouts at full opacity. Dedicated entrance cards still show the full motion.
   if (g === 'layout') return c.start + 0.72 + (u % 1.58);
@@ -256,7 +268,7 @@ function previewTime(plan, g, now) {
 function drawThumb(ctx, plan, g, now) {
   const renderer = plan.footage ? sceneR : previewR;
   renderer.frame(ctx, plan, previewTime(plan, g, now), {
-    scale: ctx.canvas.width / plan.W, fast: g !== 'cam', noHud: true, noPost: g !== 'fx', noGhost: true
+    scale: ctx.canvas.width / plan.W, fast: !plan.footage, noHud: true, noPost: g !== 'fx', noGhost: true
   });
 }
 function paintThumb(cv, g, k, now) {

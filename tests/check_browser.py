@@ -55,7 +55,7 @@ def check_filters(page):
             if (rgba[i] < 55 && rgba[i+1] < 55 && rgba[i+2] < 55) dark++;
             if (rgba[i] - rgba[i+2] > 15 && rgba[i+1] > rgba[i+2]) gold++;
           }
-          return dark > cv.width * cv.height * 0.85 && gold > 500;
+          return dark > cv.width * cv.height * 0.60 && gold > 500;
         }"""), group
     page.locator('[data-t="glitch"]').click()
     assert "g=trans" in page.url and "t=glitch" in page.url
@@ -200,14 +200,17 @@ def check():
             const index = env.cut.index;
             if (!frames.has(index)) {
               const {W, H} = env;
-              const reference = document.createElement('canvas');
-              reference.width = W; reference.height = H;
-              const ctx = reference.getContext('2d');
-              ctx.fillStyle = '#18181A';
-              ctx.fillRect(0, 0, W, H);
-              if (index === 1) ctx.setTransform(2, 0, 0, 2, -W / 2, -H / 2);
-              J.BG.dotGrid.draw({ctx, W, H, sc: VideoCut.palette, t: 1.1}, VideoCut.grid);
-              if (image.toDataURL() !== reference.toDataURL()) throw Error('Wrong grid framing');
+              const data = image.getContext('2d').getImageData(0, 0, W, H).data;
+              const pixel = (x,y) => (Math.round(y*H)*W+Math.round(x*W))*4;
+              const sky = pixel(0.04, 0.1);
+              if (data[sky] > 50 || data[sky+1] > 50) throw Error('Missing dark sky');
+              const sun = index ? pixel(.66,.35) : pixel(.34,.36);
+              if (data[sun] < 230 || (data[sun+1] > 160) !== !index)
+                throw Error('Wrong comparison shot');
+              let dots = 0;
+              for (let i = 0; i < W * Math.floor(H*.12)*4; i+=4)
+                if (data[i] - data[i+2] > 15) dots++;
+              if (dots < 100) throw Error('Missing grid');
               frames.set(index, image);
             }
             sources[index] = frames.get(index) === image ? index : -1;

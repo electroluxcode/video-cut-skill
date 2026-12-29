@@ -140,10 +140,12 @@ class ExportTests(unittest.TestCase):
                 spans = [(shot["start"], shot["end"]) for shot in report["shots"]]
                 self.assertEqual(spans, [(0, 3), (3, 6)] if group == "trans" else [(0, 3)])
                 self.assertEqual(report["effects"][-1][group], key)
-                frame = self.frame(1.0)
-                self.assertAlmostEqual(sum(frame) / len(frame), 24, delta=4)
-                self.assertGreater(max(frame), 50)
+                frame = self.frame(1.5)
+                if group == "fx":
+                    self.assertGreater(sum(v > 180 for v in self.frame(.7)), len(frame) * .60)
+                self.assertGreater(sum(v < 55 for v in frame), len(frame) * .60)
+                self.assertGreater(sum(v > 180 for v in frame), len(frame) * .03)
                 if group == "trans":
                     close_up = self.frame(4.0)
-                    self.assertAlmostEqual(sum(close_up) / len(close_up), 24, delta=4)
-                    self.assertGreater(sum(abs(a - b) > 12 for a, b in zip(frame, close_up)), 500)
+                    self.assertGreater(sum(v < 55 for v in close_up), len(frame) * .60)
+                    self.assertGreater(sum(abs(a - b) > 12 for a, b in zip(frame, close_up)), len(frame) * .20)
