@@ -31,6 +31,7 @@ python run.py cut examples/signal/project.json --gif -o workspace/signal
 - 只有文字或字幕时，将文件作为输入。没有素材时直接运行 `python run.py cut --technique decor/barcode`，把示例编号换成用户选择的编号。文字类默认样字为 `video-cut`。
 - `cam`、`fx` 和 `trans` 直接作用于画面。没有提供素材时，运镜和特效统一使用深色点阵上的无字雪山，转场从雪山切到红日灯塔。除非用户明确指定标题或字幕，不给这三类手法叠字。用户提供视频时，转场在相邻镜头之间生效，默认检测并保留最多三镜。若找不到第二镜，说明需要另一个切点或片段。其他组作用于文字或文字周围的图形。
 - 可传入运镜倍率 `--motion-gain`、特效混合百分比 `--mix`、转场秒数 `--transition-seconds`、圆形或墨迹中心百分比 `--center-x` 和 `--center-y`、文字缩放百分比 `--text-scale` 和六位十六进制主色 `--text-color`。详情页的预览倍速不改变成片速度。未指定参数时，对真实视频使用原始运镜和转场参数。
+- 保留提示词中每一个 `--param 名称=值`，逐个传入，保留大小写、`false` 和 0。每个键只出现一次。专属参数在时间线的 `options` 中使用 `param-` 前缀。按手法还可指定 `--in-seconds`、`--out-seconds`、`--stagger`、`--tracking`、`--fx-start`、`--fx-duration`、`--fx-amp`、`--motion`、`--glitch`、`--decoration`、`--chroma` 和 `--seed`。参阅[手法参数与示例](PARAMETERS.md)。
 - 仅预览单项时运行 `python run.py preview --technique trans/irisOpen --lang zh`，替换为所选编号并带上已指定的剪辑参数。加 `--no-open` 可只返回详情地址。
 - 用 `timeline.json` 的 `technique` 核对编号，检查 `options` 中的自定义参数，用 `cuts` 或 `effects` 核对实际时间和手法，交付 `edit.mp4` 与时间线。
 
