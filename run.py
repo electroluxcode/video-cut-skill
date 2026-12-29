@@ -1,8 +1,9 @@
-"""Video Cut Skill · 手法检索与预览。"""
+"""Video Cut Skill · 自动剪辑、文字动效与手法检索。"""
 import argparse
 import sys
+from pathlib import Path
 
-from scripts import techniques
+from scripts import cut, techniques
 from scripts.preview import preview
 
 
@@ -10,6 +11,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command")
     groups, tags = techniques.catalog()
+
+    edit = commands.add_parser("cut", help="自动剪辑视频或生成文字动效 MP4")
+    edit.add_argument("inputs", type=Path, nargs="+", help="按顺序列出视频，或单个文字文件")
+    edit.add_argument("--output-dir", "-o", type=Path)
+    edit.add_argument("--keep-silence", action="store_true", help="保留长静音")
+    edit.add_argument("--shot-seconds", type=float, help="识别画面切换，限制每镜保留秒数")
+    edit.add_argument("--titles", type=Path, help="叠加字幕或文字工程")
+    edit.add_argument("--style", help="文字风格，如 noir 或 paper")
+    edit.add_argument("--seed", type=int)
+    edit.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "4:5", "4:3", "3:4"])
+    edit.add_argument("--size", type=int, choices=[180, 360, 540, 720, 1080], default=720, help="短边像素")
+    edit.add_argument("--gif", action="store_true", help="同时导出 GIF")
 
     search = commands.add_parser("techniques", help="按名称、key 或源码位置检索手法")
     search.add_argument("query", nargs="?", default="")
@@ -25,7 +38,9 @@ def main():
 
     args = parser.parse_args()
     try:
-        if args.command == "techniques":
+        if args.command == "cut":
+            cut.edit(args)
+        elif args.command == "techniques":
             if args.limit < 1:
                 parser.error("--limit 应大于 0")
             techniques.display(groups, tags, args)

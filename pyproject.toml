@@ -1,0 +1,6 @@
+[project]
+name = "video-cut-skill"
+version = "0.2.0"
+description = "Local automatic cuts, timed typography and GIF previews"
+requires-python = ">=3.10"
+dependencies = ["playwright>=1.49,<2"]
