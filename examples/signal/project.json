@@ -6,8 +6,8 @@
   "timing": {"lastDur": 2, "tail": 0},
   "fx": {"motion": 0.75, "glitch": 0, "bgSwitch": 1, "chroma": 0, "texture": 0, "hud": "off"},
   "overrides": {
-    "0": {"single": true, "layout": "center", "enter": "riseMask", "hold": "trackBreathe", "exit": "wipe", "treat": "none", "bg": "concentric", "cam": "push", "decor": ["waveform", "cropMarks"]},
+    "0": {"single": true, "layout": "center", "enter": "riseMask", "hold": "trackBreathe", "exit": "wipe", "treat": "none", "bg": "dotGrid", "cam": "push", "decor": ["barcode", "grid"]},
     "1": {"single": true, "layout": "tyFullTrack", "enter": "slideR", "hold": "still", "exit": "cut", "treat": "none", "bg": "dotGrid", "cam": "push", "decor": ["barcode", "grid"], "trans": "pushSlide"},
-    "2": {"single": true, "layout": "center", "enter": "stretch", "hold": "hWave", "exit": "shrink", "treat": "none", "bg": "none", "cam": "push", "decor": ["rings", "waveform"], "trans": "irisOpen"}
+    "2": {"single": true, "layout": "center", "enter": "stretch", "hold": "hWave", "exit": "shrink", "treat": "none", "bg": "dotGrid", "cam": "push", "decor": ["barcode", "grid"], "trans": "irisOpen"}
   }
 }

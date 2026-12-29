@@ -20,7 +20,7 @@
       "exit": "cut",
       "trans": null,
       "cam": "push",
-      "bg": "concentric",
+      "bg": "dotGrid",
       "treat": "none"
     },
     {
@@ -46,7 +46,7 @@
       "exit": "shrink",
       "trans": "irisOpen",
       "cam": "push",
-      "bg": "none",
+      "bg": "dotGrid",
       "treat": "none"
     }
   ]

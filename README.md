@@ -16,7 +16,7 @@
 
 ![video-cut 文字的进场、横向推移和圆形转场](examples/signal/preview.gif)
 
-三段各 2 秒，使用同一行 `video-cut` 对比布局、字距和转场。两套示例都是静音片。
+三段各 2 秒，全程使用深色点阵背景和黄色 `video-cut` 字样，展示布局、字距和转场。两套示例都是静音片。
 
 [工程参数](examples/signal/project.json) · [成片](examples/signal/edit.mp4) · [时间线](examples/signal/timeline.json)
 
@@ -43,7 +43,7 @@ python run.py cut examples/signal/project.json --size 540 --gif -o workspace/sig
 | `--shot-seconds S` | 识别场景变化，长镜头保留中间 S 秒，短镜头保留原长 |
 | `--titles 文件` | 叠加 SRT、VTT、TXT、LRC 或文字工程 JSON。单个视频的 SRT 和 VTT 用原片时间码，其余情况用成片时间码 |
 | `--aspect`、`--size` | 默认按首个视频选择 16:9 或 9:16，短边 720 像素，等比缩放并补黑边，输出 24 fps |
-| `--style`、`--seed` | 指定动效配色和随机种子，覆盖工程里的对应设置 |
+| `--style`、`--seed` | 指定动效风格与随机种子。纯文字短片固定为深色点阵底、黄色文字，视频叠字保留原画面 |
 | `--gif` | 从导出的 MP4 生成 10 fps 循环预览 |
 
 ## 手法与验证
