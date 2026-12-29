@@ -20,7 +20,8 @@
   select { margin-left:auto; }
   button:hover { border-color:var(--ink); }
   #copy { color:#181819; font-weight:600; background:var(--ink); border-color:var(--ink); }
-  header { margin:25px 0 16px; justify-content:space-between; flex-wrap:wrap; }
+  #library { display:inline-flex; align-items:center; min-height:32px; margin-top:12px; font-size:13px; }
+  header { margin:8px 0 16px; justify-content:space-between; flex-wrap:wrap; }
   h1 { margin:2px 0 0; font-size:24px; line-height:1.35; }
   small,output,code { font:13px Consolas,monospace; color:var(--muted); }
   #group { color:var(--ink); }
@@ -35,8 +36,11 @@
   code { overflow-wrap:anywhere; }
   #source { text-decoration:underline; text-underline-offset:3px; }
   #source:hover code { color:var(--ink); }
-  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:28px; opacity:0; pointer-events:none;
-           background:white; color:black; border-radius:24px; padding:9px 18px; }
+  .actions { position:relative; }
+  #toast { position:absolute; z-index:1; top:calc(100% + 8px); right:0; opacity:0; pointer-events:none;
+           white-space:nowrap; background:#fff; color:#181819; border-radius:20px; padding:7px 14px;
+           font-size:13px; font-weight:600; box-shadow:0 4px 18px #0008; }
+  #toast.success::before { content:'✓'; margin-right:7px; color:#137347; font-weight:700; }
   #toast.show { opacity:1; }
   #settings { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:15px 0; border-bottom:1px solid var(--line); }
   #fields { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:12px 24px; }
@@ -48,9 +52,10 @@
   @media(max-width:620px) {
     nav>div,main { padding:0 14px; }
     #fields { flex-basis:100%; }
-    header { margin:16px 0; gap:14px; }
+    header { margin:6px 0 14px; gap:14px; }
     h1 { font-size:21px; }
     .actions { gap:8px; }
+    #toast { left:50%; right:auto; transform:translateX(-50%); }
     .transport { padding:10px; gap:6px; }
     output { font-size:11px; }
     nav>div { gap:8px; }
@@ -61,15 +66,18 @@
 <body>
 <nav><div>
   <strong>video-cut</strong>
-  <a href="index.html" id="library"></a>
   <select id="lang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select>
 </div></nav>
 <main>
+  <a href="index.html" id="library"></a>
   <p id="error" role="alert" hidden></p>
   <article hidden>
     <header>
       <div><small><span id="group"></span>　/　<span id="id"></span></small><h1></h1></div>
-      <div class="actions"><button id="link"></button><button id="copy"></button></div>
+      <div class="actions">
+        <button id="link"></button><button id="copy"></button>
+        <div id="toast" role="status" aria-atomic="true"></div>
+      </div>
     </header>
     <figure>
       <canvas width="1280" height="720"></canvas>
@@ -88,7 +96,6 @@
     <footer><span id="sourceLabel"></span><a id="source"><code></code></a></footer>
   </article>
 </main>
-<div id="toast" role="status"></div>
 <script src="locales.js"></script>
 <script src="names.js"></script>
 <script src="technique_browser_engine.js"></script>
@@ -189,6 +196,7 @@ function updatePlay() {
 }
 function localize() {
   ui = LOCALES[lang];
+  el('#toast').classList.remove('show');
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   el('#lang').value = lang;
   el('#lang').setAttribute('aria-label', ui.language);
@@ -263,7 +271,7 @@ if (plan) {
     elapsed = Math.min(Number(seek.value), Number(seek.max) - 1);
     paint();
   };
-  el('#copy').onclick = () => copyPrompt(g, it, settings);
+  el('#copy').onclick = () => copyText(promptText(g, it, settings), ui.promptCopied);
   el('#link').onclick = () => copyText(detailURL(g, it, settings), ui.linkCopied);
   if (!playing) elapsed = Number(seek.max) * 0.45;
   paint();

@@ -59,14 +59,15 @@ async function copyText(text, message) {
     ta.select();
     try { ok = document.execCommand('copy'); } catch {} finally { ta.remove(); }
   }
-  toast(ok ? message : ui.failed);
+  toast(ok ? message : ui.failed, ok);
 }
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, success) {
   const t = document.getElementById('toast');
+  t.classList.toggle('success', success);
   t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
 const HAS_ENGINE = typeof window !== 'undefined' && window.J && window.J.previewPlan && window.J.Renderer && window.VideoCut;
