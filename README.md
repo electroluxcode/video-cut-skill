@@ -10,18 +10,26 @@
 
 **1. 安装 Skill**
 
-准备好 Node.js、Git、Python 3.10+ 和 [FFmpeg](https://ffmpeg.org/download.html)（含 ffprobe）。在目标项目的根目录运行以下命令。
+在目标项目中打开 Codex、Claude Code 等 AI 助手，复制下面这段话发给它即可。
 
-```sh
-npx skills add https://github.com/electroluxcode/video-cut-skill
+```text
+请帮我在当前项目中安装 video-cut-skill。
+把 https://github.com/electroluxcode/video-cut-skill 的完整仓库放到你能识别的项目级 Skills 目录下，确保 video-cut-skill/SKILL.md 可用。
+检查并补齐 Python 3.10+、FFmpeg（含 ffprobe），在运行剪辑脚本的 Python 环境中按 pyproject.toml 安装依赖，并安装 Playwright 的 Chromium。
+用内置示例 examples/signal/project.json 试渲染到临时目录，确认生成的 MP4 可以播放，再告诉我安装路径和验证结果。
 ```
 
-使用字幕、文字动效或指定剪辑技巧时，在助手运行剪辑脚本的 Python 环境中安装 Playwright 和 Chromium。
+<details>
+<summary>手动配置运行环境</summary>
+
+准备好 Python 3.10+ 和 [FFmpeg](https://ffmpeg.org/download.html)（含 ffprobe）。使用字幕、文字动效或指定剪辑技巧时，在助手运行剪辑脚本的 Python 环境中安装 Playwright 和 Chromium。
 
 ```sh
 python -m pip install "playwright>=1.49,<2"
 python -m playwright install chromium
 ```
+
+</details>
 
 **2. 给视频加一个特效**
 

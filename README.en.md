@@ -10,18 +10,26 @@ Browse **1,720 [editing techniques](https://electroluxcode.github.io/video-cut-s
 
 **1. Install the skill**
 
-Install Node.js, Git, Python 3.10+, and [FFmpeg](https://ffmpeg.org/download.html) with ffprobe. Run this command from your project's root directory.
+Open your project in Codex, Claude Code, or another AI agent and send it this prompt.
 
-```sh
-npx skills add https://github.com/electroluxcode/video-cut-skill
+```text
+Please install video-cut-skill for the current project.
+Place the full repository from https://github.com/electroluxcode/video-cut-skill in your project-level skills directory so you can load video-cut-skill/SKILL.md.
+Check for Python 3.10+, FFmpeg, and ffprobe and install anything missing. In the Python environment you’ll use for editing, install the dependencies listed in pyproject.toml and Playwright’s Chromium browser.
+Render the bundled examples/signal/project.json to a temporary directory. Verify that the MP4 plays, then report the installation path and test result.
 ```
 
-For subtitles, animated text, or a specific editing technique, install Playwright and Chromium in the Python environment your agent uses to run the editor.
+<details>
+<summary>Set up the runtime manually</summary>
+
+Install Python 3.10+ and [FFmpeg](https://ffmpeg.org/download.html) with ffprobe. For subtitles, animated text, or a specific editing technique, install Playwright and Chromium in the Python environment your agent uses to run the editor.
 
 ```sh
 python -m pip install "playwright>=1.49,<2"
 python -m playwright install chromium
 ```
+
+</details>
 
 **2. Apply an effect to your video**
 
