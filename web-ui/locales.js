@@ -85,7 +85,7 @@ const LOCALES = {
       "退场·逐一处理（追加分2）：逐字/逐部件地被处理掉。": "依次移除字符或笔画。",
       "退场·遮罩消隐（追加分2）。": "用遮罩逐渐隐藏文字。"
     },
-    "prompt": "请用 $video-cut-skill 剪辑我提供的素材，应用{group}手法「{name}」。",
+    "prompt": "请用 $video-cut-skill 剪辑我的素材，使用「{name}」{group}。",
     "techniqueLabel": "手法",
     "text": "文字",
     "preview": "效果预览",
@@ -98,13 +98,13 @@ const LOCALES = {
     "invalid": "找不到这个手法，请检查分组和编号。",
     "copyLink": "复制链接",
     "linkCopied": "已复制链接",
-    "demo": "示例放大了运镜幅度，实际剪辑使用手法原始参数。",
+    "demo": "为便于对比，示例会增强部分运镜。实际剪辑默认使用原始幅度，调整后按设定值导出。",
     "fxDemo": "示例放慢了短促特效，实际剪辑使用原始时长。",
     "transDemo": "示例延长了转场，便于观察两个镜头的交接。",
     "output": "请导出 edit.mp4 和 timeline.json。",
-    "textInput": "沿用我提供的文案和字幕时间码。没有素材时，用「video-cut」演示。",
+    "textInput": "优先使用我的文案和字幕时间码。没有提供文案时，用「video-cut」演示。",
     "shotInput": "直接处理画面，不加文字。没有视频时，用深色点阵上的雪山演示。",
-    "transInput": "在相邻镜头的切点应用，不加文字。没有视频时，用深色点阵上的雪山转到红日灯塔。",
+    "transInput": "请在相邻镜头之间切换，不加文字。没有视频时，从深色点阵上的雪山切到红日灯塔。",
     "methods": {
       "layout": "按「{name}」排布文字",
       "enter": "用「{name}」引入文字",
@@ -113,6 +113,19 @@ const LOCALES = {
       "decor": "为文字搭配「{name}」装饰",
       "treat": "对文字应用「{name}」处理",
       "bg": "在文字后方叠加「{name}」图案"
+    },
+    "controls": {
+      "motion-gain": "运镜幅度",
+      "mix": "特效混合",
+      "transition-seconds": "转场时长",
+      "center-x": "中心横坐标",
+      "center-y": "中心纵坐标",
+      "text-scale": "文字缩放",
+      "text-color": "文字主色",
+      "rate": "预览倍速",
+      "reset": "重置",
+      "settings": "参数",
+      "tuned": "自定义参数会写入提示词。预览倍速只影响播放。"
     }
   },
   "en": {
@@ -216,7 +229,7 @@ const LOCALES = {
     "invalid": "Technique not found. Check the group and key.",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
-    "demo": "This preview amplifies the camera move. Edits use the original settings.",
+    "demo": "Some moves are amplified here. Edits use the original motion unless you set the gain.",
     "fxDemo": "Short effects are slowed down here. Edits use their original timing.",
     "transDemo": "This preview extends the transition to show how the shots meet.",
     "output": "Export edit.mp4 and timeline.json.",
@@ -231,6 +244,19 @@ const LOCALES = {
       "decor": "Decorate the text with “{name}”",
       "treat": "Apply the “{name}” treatment to the text",
       "bg": "Layer “{name}” behind the text"
+    },
+    "controls": {
+      "motion-gain": "Motion gain",
+      "mix": "Effect mix",
+      "transition-seconds": "Transition",
+      "center-x": "Center X",
+      "center-y": "Center Y",
+      "text-scale": "Text scale",
+      "text-color": "Text color",
+      "rate": "Playback",
+      "reset": "Reset",
+      "settings": "Settings",
+      "tuned": "Custom settings applied. Playback speed is preview-only."
     }
   },
   "ja": {
@@ -332,7 +358,7 @@ const LOCALES = {
     "invalid": "手法が見つかりません。グループとキーを確認してください。",
     "copyLink": "リンクをコピー",
     "linkCopied": "リンクをコピーしました",
-    "demo": "見本では動きを強めています。実際の編集では元の設定を使います。",
+    "demo": "一部の動きは見本で強めています。倍率を変更しない場合、編集には元の動きを使います。",
     "fxDemo": "短い効果は見本でゆっくり再生します。実際の編集では元の長さを使います。",
     "transDemo": "切り替わる様子が分かるように見本では時間を延ばしています。",
     "output": "edit.mp4 と timeline.json を書き出してください。",
@@ -347,6 +373,19 @@ const LOCALES = {
       "decor": "文字に「{name}」の装飾を加える",
       "treat": "文字に「{name}」の加工を施す",
       "bg": "文字の背後に「{name}」を重ねる"
+    },
+    "controls": {
+      "motion-gain": "動きの倍率",
+      "mix": "効果の濃さ",
+      "transition-seconds": "切替時間",
+      "center-x": "中心 X",
+      "center-y": "中心 Y",
+      "text-scale": "文字倍率",
+      "text-color": "文字色",
+      "rate": "再生速度",
+      "reset": "リセット",
+      "settings": "設定",
+      "tuned": "カスタム設定を適用しました。再生速度はプレビュー専用です。"
     }
   }
 };

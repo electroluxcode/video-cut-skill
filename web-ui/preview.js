@@ -25,25 +25,27 @@ function description(g, it, locale = ui) {
   return (note || locale.methods[g.id].replace('{name}', nameOf(g, it, code))) + (code === 'en' ? '.' : '。');
 }
 
-function detailURL(g, it) {
+function detailURL(g, it, settings = {}) {
   const url = new URL('detail.html', location.href);
-  url.search = new URLSearchParams({g:g.id, key:it.key, lang});
+  url.search = new URLSearchParams({g:g.id, key:it.key, lang, ...settings});
   return url.href;
 }
 
-function promptText(g, it) {
+function promptText(g, it, settings = {}) {
+  const flags = Object.entries(settings).filter(([key]) => key !== 'rate')
+    .map(([key, value]) => ' --' + key + ' ' + value).join('');
   const intro = ui.prompt.replace('{group}', ui.groups[g.id]).replace('{name}', nameOf(g, it));
   const input = textGroups.includes(g.id) ? ui.textInput : g.id === 'trans' ? ui.transInput : ui.shotInput;
   return [
     intro + (NOTES[g.id]?.[it.key] ? (lang === 'en' ? ' ' : '') + description(g, it) : ''),
     input + (lang === 'en' ? ' ' : '') + ui.output,
-    '--technique ' + g.id + '/' + it.key,
+    '--technique ' + g.id + '/' + it.key + flags,
     ui.source + ' ' + SOURCE_REFS[g.id][it.key],
-    ui.preview + ' ' + detailURL(g, it)
+    ui.preview + ' ' + detailURL(g, it, settings)
   ].join('\n');
 }
-function copyPrompt(g, it) {
-  return copyText(promptText(g, it), ui.copied + ' · ' + nameOf(g, it));
+function copyPrompt(g, it, settings) {
+  return copyText(promptText(g, it, settings), ui.copied + ' · ' + nameOf(g, it));
 }
 async function copyText(text, message) {
   let ok = false;
@@ -91,8 +93,9 @@ function planFor(g, k) {
 const quickCameras = new Set(['barrelRoll','focusIn','knTiltKick','knRushIn','whipIn','kzSkidStop','bounce','jelly','kzKnockback','tzItalicSet']);
 function cycleSeconds(plan, group) {
   const cut = plan.cuts.at(-1);
+  if (group === 'trans') return cut.transDur + 1.55;
   if (group === 'cam') return quickCameras.has(cut.cam) ? 1.65 : cut.dur;
-  return {enter:1.5, exit:1.5, layout:1.58, fx:1.55, trans:2.5}[group] ?? Math.max(1.6, cut.dur * 0.96);
+  return {enter:1.5, exit:1.5, layout:1.58, fx:1.55}[group] ?? Math.max(1.6, cut.dur * 0.96);
 }
 function previewTime(plan, g, now) {
   const c = plan.cuts[plan.cuts.length - 1];
@@ -104,8 +107,8 @@ function previewTime(plan, g, now) {
   if (g === 'exit') { const od = Math.max(0.3, c.outDur || 0.5); return c.end - od + (u / span) * od; }
   if (g === 'trans') {
     // Show both endpoints long enough to compare the two subjects.
-    const progress = anim ? (u - 0.45) / 1.4 : freeze / 1.7;
-    return c.start + progress * c.transDur;
+    const progress = anim ? (u - 0.7) / c.transDur : freeze / 1.7;
+    return Math.min(c.end - 0.01, c.start + progress * c.transDur);
   }
   if (g === 'cam') {
     // Let fast kicks finish before restarting, without looping a long static tail.
@@ -128,4 +131,5 @@ function drawThumb(ctx, plan, g, now) {
   renderer.frame(ctx, plan, previewTime(plan, g, now), {
     scale: ctx.canvas.width / plan.W, fast: !plan.footage, noHud: true, noPost: g !== 'fx', noGhost: true
   });
+  VideoCut.mixOriginal(ctx, plan);
 }

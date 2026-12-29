@@ -1,5 +1,5 @@
 // Runs inside an offline Chromium page. The same engine powers the technique browser.
-({text, suffix, cues, aspect, width, height, fps, seed, overlay, duration, technique}) => {
+({text, suffix, cues, aspect, width, height, fps, seed, overlay, duration, technique, options}) => {
   const config = suffix === '.json' ? JSON.parse(text) : {lyrics: text};
   const base = J.defaultProject();
   const group = technique?.split('/')[0];
@@ -18,6 +18,7 @@
   const cuts = [];
   function record(plan, offset, end) {
     VideoCut.apply(plan, {overlay, group});
+    VideoCut.tune(plan, options);
     if (technique && !plan.events.length && group === 'fx') throw Error('特效不可用');
     for (const cut of plan.cuts) {
       if (cut.start + offset >= end) continue;

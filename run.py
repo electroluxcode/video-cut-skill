@@ -33,6 +33,12 @@ def main():
     view.add_argument("--query")
     view.add_argument("--technique", metavar="GROUP/KEY", help="直接打开单项详情")
     view.add_argument("--no-open", action="store_true", help="仅输出本地地址")
+    for command in (edit, view):
+        for key, spec in techniques.controls().items():
+            color = spec.get("type") == "color"
+            limits = "RRGGBB" if color else f"{spec['min']}–{spec['max']} {spec['unit']}"
+            command.add_argument("--" + key, type=str if color else float,
+                                 help=techniques.locales()["zh"]["controls"][key] + " " + limits)
     for command in (search, view):
         command.add_argument("--lang", choices=["zh", "en", "ja"], help="手法语言")
         command.add_argument("--group", choices=[g["id"] for g in groups])
@@ -43,6 +49,8 @@ def main():
         if getattr(args, "technique", None) and not any(
                 args.technique == f"{g['id']}/{it['key']}" for g in groups for it in g["items"]):
             parser.error("未知手法，请使用手法浏览器中的 GROUP/KEY")
+        if args.command in {"preview", "cut"}:
+            args.options = techniques.read_options(args)
         if args.command == "cut":
             if not args.inputs and not args.technique:
                 parser.error("请提供素材或指定 --technique 制作手法示例")

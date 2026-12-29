@@ -93,7 +93,7 @@ def render(path, args, report, cmd=None, *, technique=None, footage=None):
     suffix = path.suffix.lower() if path else ""
     text = path.read_text(encoding="utf-8-sig").strip() if path else "video-cut"
     opts = {k: report[k] for k in ("width", "height", "fps", "aspect", "duration")}
-    opts.update(text=text, suffix=suffix, seed=args.seed, overlay=bool(report["shots"]), technique=technique)
+    opts.update(options=report.get("options", {}), text=text, suffix=suffix, seed=args.seed, overlay=bool(report["shots"]), technique=technique)
     if suffix in {".srt", ".vtt"}:
         opts["cues"] = subtitles(text, report["shots"] if len(report["sources"]) == 1 else [])
     try:
@@ -163,6 +163,8 @@ def edit(args):
     with TemporaryDirectory(dir=out) as work:
         tmp = Path(work)
         movie = tmp / "edit.mp4"
+        if args.options:
+            report["options"] = args.options
         if args.technique:
             report["technique"] = args.technique
         base = tmp / "base.mp4" if real_footage else movie

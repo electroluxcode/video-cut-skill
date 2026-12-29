@@ -951,7 +951,7 @@ const SOURCE_REFS = {
     "block": "web-ui/technique_browser_engine.js:4314",
     "bloomFlash": "web-ui/technique_browser_engine.js:15871",
     "bulge": "web-ui/technique_browser_engine.js:15897",
-    "chroma": "web-ui/video-cut.js:199",
+    "chroma": "web-ui/video-cut.js:200",
     "colorBars": "web-ui/technique_browser_engine.js:16392",
     "crtOff": "web-ui/technique_browser_engine.js:31767",
     "defocus": "web-ui/technique_browser_engine.js:16502",

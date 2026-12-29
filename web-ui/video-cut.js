@@ -66,15 +66,15 @@
     xqHeartbeat: 5, xqLoudZoom: 6, hzHeldBreath: 10, hzColdShiver: 10,
     kzWordNod: 5, tzMeasureZoom: 5, wzOjigi: 4
   };
-  function demoCamera(key) {
-    const k = gain[key] ?? 2.8;
+  function demoGain(key) { return gain[key] ?? 2.8; }
+  function scaledCamera(key, k) {
     return {get(env, params) {
       const pose = {...J.CAMERA[key].get(env, params)};
       for (const prop of ['x', 'y', 'rot', 'skx']) {
         if (pose[prop]) pose[prop] *= k;
       }
       for (const prop of ['s', 'sx', 'sy']) {
-        if (pose[prop] != null) pose[prop] = 1 + (pose[prop] - 1) * k;
+        if (pose[prop] != null) pose[prop] = Math.max(0.03, 1 + (pose[prop] - 1) * k);
       }
       if (pose.blur) pose.blur *= Math.min(3, k);
       return pose;
@@ -96,7 +96,7 @@
       cut.bg = 'none';
       cut.decor = [];
       if (group !== 'cam') cut.cam = 'fixedFrame';
-      if (demo && group === 'cam') cut.demoCamera = demoCamera(key);
+      if (demo && group === 'cam') cut.cameraOverride = scaledCamera(key, demoGain(key));
       if (demo && cut.trans) cut.transDur = Math.min(0.95, cut.dur * 0.8);
     }
     return plan;
@@ -195,6 +195,7 @@
   function drawFootage(env, image) {
     if (env.pass !== 'main') return;
     const {ctx, W, H, plan} = env;
+    if (plan.mix != null) plan.cleanFrame = image;
     ctx.drawImage(image, 0, 0, W, H);
     if (plan.footage.group === 'fx' && plan.footage.key === 'chroma') {
       const dt = env.lt - 0.04;
@@ -213,5 +214,33 @@
     return Math.max(0, event.t + event.dur * phase);
   }
 
-  window.VideoCut = {effectTime, apply, palette, grid, prepareFootage, drawFootage, drawGridShot};
+  // Apply only explicit overrides. The card's teaching gain never leaks into user footage.
+  function tune(plan, options = {}) {
+    const color = options['text-color'];
+    if (color) {
+      for (const sc of plan.graphics.schemes) sc.ink = sc.fg = '#' + color;
+    }
+    if (options.mix != null) plan.mix = options.mix / 100;
+    for (const cut of plan.cuts) {
+      if (options['text-scale'] != null) cut.contentScale = options['text-scale'] / 100;
+      if (options['motion-gain'] != null) cut.cameraOverride = scaledCamera(cut.cam, options['motion-gain']);
+      if (!cut.trans) continue;
+      if (options['transition-seconds'] != null)
+        cut.transDur = Math.min(options['transition-seconds'], cut.dur * 0.8);
+      for (const axis of ['x','y']) {
+        const value = options['center-' + axis];
+        if (value != null) cut.transP[axis] = value / 100;
+      }
+    }
+  }
+
+  function mixOriginal(ctx, plan) {
+    if (!plan.cleanFrame || plan.mix >= 1) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - plan.mix;
+    ctx.drawImage(plan.cleanFrame, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+  }
+
+  window.VideoCut = {tune, mixOriginal, demoGain, effectTime, apply, palette, grid, prepareFootage, drawFootage, drawGridShot};
 })();

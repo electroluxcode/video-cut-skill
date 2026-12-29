@@ -1,6 +1,7 @@
 """Read the browser's offline catalog and translations without executing JavaScript."""
 from functools import cache
 import json
+import re
 
 from .runtime_paths import BROWSER
 
@@ -40,6 +41,31 @@ def description(gid, item, lang):
         title = (*names()[gid][key], item["name"])[idx]
         text = locales()[lang]["methods"][gid].format(name=title)
     return text + ("." if lang == "en" else "。")
+
+
+@cache
+def controls():
+    return _data(BROWSER.with_name("controls.js"), "CONTROLS")
+
+
+def read_options(args):
+    options = {}
+    group = (args.technique or "").split("/")[0]
+    kind = group if group in {"cam", "trans", "fx"} else "text"
+    for key, spec in controls().items():
+        value = getattr(args, key.replace("-", "_"), None)
+        if value is None:
+            continue
+        if not group or not {kind, args.technique}.intersection(spec["for"]):
+            raise ValueError(f"--{key} 不适用于当前手法")
+        if spec.get("type") == "color":
+            if not re.fullmatch("[a-fA-F0-9]{6}", value):
+                raise ValueError(f"--{key} 需要六位十六进制色值")
+            value = value.lower()
+        elif not spec["min"] <= value <= spec["max"]:
+            raise ValueError(f"--{key} 应在 {spec['min']} 到 {spec['max']} 之间")
+        options[key] = value
+    return options
 
 
 def catalog():

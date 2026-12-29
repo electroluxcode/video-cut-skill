@@ -3979,7 +3979,7 @@ class Renderer {
     if (allowFilter && mainCut && J.CAMERA[mainCut.cam] && mainCut.cam !== 'push') {
       try {
         const e0 = this.makeEnv(ctx, plan, mainCut, sc, { pass: 'main', t: tq, lt: tq - mainCut.start, ltb: tq - mainCut.start, step, scale, allowFilter, energy, beat: beatInfo });
-        const c0 = (mainCut.demoCamera || J.CAMERA[mainCut.cam]).get(e0, mainCut.camP || {});
+        const c0 = (mainCut.cameraOverride || J.CAMERA[mainCut.cam]).get(e0, mainCut.camP || {});
         if (c0 && c0.blur > 0.4) layerBlur = c0.blur;
       } catch (e) {}
       if (layerBlur) {
@@ -4011,10 +4011,10 @@ class Renderer {
       const W = env.W, H = env.H;
       // camera move for this cut (default: slow push-in)
       let cam = null;
-      const CD = cut.demoCamera || J.CAMERA[cut.cam] || J.CAMERA.push;
+      const CD = cut.cameraOverride || J.CAMERA[cut.cam] || J.CAMERA.push;
       try { cam = CD.get(env, cut.camP || {}); } catch (e) { cam = null; }
       cam = cam || {};
-      const cs = cam.s ?? 1;
+      const cs = (cam.s ?? 1) * (cut.contentScale ?? 1);
       X.translate(W / 2 + shx + P.off[0] + (cam.x || 0), H / 2 + shy + P.off[1] + (cam.y || 0));
       if (cam.rot) X.rotate(cam.rot * J.DEG);
       if (cam.skx) X.transform(1, 0, Math.tan(cam.skx * J.DEG), 1, 0, 0);

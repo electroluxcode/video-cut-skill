@@ -128,6 +128,26 @@ class ExportTests(unittest.TestCase):
         self.cut("--technique", "enter/barcode", ok=False)
         self.assertFalse(self.out.exists())
 
+    def test_control_validation(self):
+        for technique, option, value in [
+            ("fx/shake", "--motion-gain", "3"), ("cam/push", "--motion-gain", "-1"),
+            ("trans/cover", "--center-x", "50"), ("trans/irisOpen", "--transition-seconds", "nan"),
+            ("layout/center", "--text-color", "yellow"), ("fx/invert", "--mix", "101")
+        ]:
+            with self.subTest(technique=technique, option=option):
+                self.cut("--technique", technique, option, value, ok=False)
+                self.assertFalse(self.out.exists())
+
+    def test_real_effect_blends_with_original(self):
+        run(FFMPEG + ["-f", "lavfi", "-i", "color=black:s=320x180:r=24:d=0.6",
+                      str(self.work / "black.mp4")])
+        report = self.cut("black.mp4", "--technique", "fx/invert", "--mix", "40")
+        self.assertEqual(report["options"], {"mix": 40})
+        self.assertNotIn("demo", report)
+        frame = self.frame(0.125)
+        self.assertAlmostEqual(sum(frame)/len(frame), 102, delta=5)
+        self.assertLess(max(self.frame(.5)), 10)
+
     def test_grid_demos(self):
         for group, key in [("cam", "push"), ("fx", "invert"), ("trans", "irisOpen")]:
             with self.subTest(group=group):

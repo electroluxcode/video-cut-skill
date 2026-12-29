@@ -35,7 +35,7 @@ window.selectedPlan = (project, technique, spans, footage = false) => {
 
 // For camera, effects and transitions, the edited frames replace the sample glyphs.
 // The renderer composites the last frame of the preceding shot with the incoming shot.
-window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, demo}) => {
+window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, demo, options}) => {
   const [group, key] = technique.split('/');
   Math.random = J.rng(seed ?? 1);
   const plan = selectedPlan({aspect, fps}, technique, shots, true);
@@ -44,6 +44,7 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, d
   const ctx = canvas.getContext('2d');
   const renderer = new J.Renderer();
   VideoCut.prepareFootage(plan, group, key, demo);
+  VideoCut.tune(plan, options);
   let updateFrame;
   if (demo) {
     renderer.drawCut = VideoCut.drawGridShot;
@@ -69,9 +70,10 @@ window.footageRenderer = ({technique, shots, aspect, fps, width, height, seed, d
     const t = demo && group === 'fx' ? VideoCut.effectTime(plan.events[0], elapsed) : elapsed;
     updateFrame?.(t, rgba);
     renderer.frame(ctx, plan, t, {scale: width / plan.W, noGhost: true, noHud: true, noPost: group !== 'fx'});
+    VideoCut.mixOriginal(ctx, plan);
     return canvas.toDataURL('image/png').split(',')[1];
   };
   return plan.cuts.map(c => ({
-    start: c.start, end: c.end, [group]: group === 'trans' ? (c.trans ?? null) : key
+    start: c.start, end: c.end, ...(c.trans ? {transitionSeconds:c.transDur} : {}), [group]: group === 'trans' ? (c.trans ?? null) : key
   }));
 };
