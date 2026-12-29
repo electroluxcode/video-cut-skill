@@ -77,29 +77,33 @@
   .pbtn.gap { border:none; background:none; cursor:default; min-width:auto; padding:0 2px; }
   .pinfo { color:var(--faint); font-size:11px; font-family:Consolas,monospace; margin:0 8px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:18px 16px; }
-  .tile { position:relative; min-width:0; }
-  .detail-link { position:absolute; right:0; top:0; margin-top:calc(56.25% + 7px); font-size:12px;
-                 color:var(--dim); text-decoration:none; padding:2px 0 2px 5px; }
-  .detail-link:hover, .detail-link:focus-visible { color:var(--accent); text-decoration:underline; }
-  .card { width:100%; display:block; align-self:start; text-align:left; background:none; border:none; padding:0; cursor:pointer; color:var(--fg); font:inherit; border-radius:16px; }
-  .card:focus-visible { outline:2px solid var(--accent); }
+  .tile { position:relative; min-width:0; align-self:start; }
+  .card { display:block; color:var(--fg); text-decoration:none; border-radius:16px; }
+  .card:focus-visible, .copy-prompt:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .media { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#18181a; border:1px solid var(--line); }
   .media canvas { display:block; width:100%; height:100%; transition:transform .45s cubic-bezier(.2,.7,.3,1); }
-  .card:hover .media canvas { transform:scale(1.06); }
-  .media .hover { position:absolute; inset:0; background:rgba(0,0,0,.55); opacity:0; transition:opacity .2s;
-                  display:flex; align-items:center; justify-content:center; }
-  .card:hover .media .hover { opacity:1; }
-  .hover span { display:inline-flex; gap:6px; align-items:center; font-size:12px; font-weight:600; color:#fff;
-                background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); backdrop-filter:blur(4px);
-                padding:7px 14px; border-radius:999px; }
+  .tile:hover .media canvas { transform:scale(1.06); }
+  /* Only the button receives clicks. The surrounding preview belongs to the detail link. */
+  .copy-layer { position:absolute; inset:0 0 auto; aspect-ratio:16/9; border-radius:14px;
+                display:grid; place-items:center; background:rgba(0,0,0,.46); pointer-events:none;
+                opacity:0; transition:opacity .15s; }
+  .tile:hover .copy-layer, .tile:focus-within .copy-layer { opacity:1; }
+  .copy-prompt { line-height:1.5; font-family:inherit; font-size:12px; font-weight:600;
+                 color:#fff; cursor:pointer; background:rgba(30,30,30,.78); border:1px solid #ffffff55;
+                 padding:8px 14px; border-radius:999px; pointer-events:auto; }
+  .copy-prompt:hover { background:var(--accent); color:#111; }
+  @media (hover:none), (pointer:coarse) {
+    .copy-layer { opacity:1; background:none; display:flex; justify-content:flex-end; align-items:flex-end; }
+    .copy-prompt { margin:0 8px 8px 0; min-height:36px; }
+  }
   .media .no { position:absolute; top:8px; left:10px; font:10px Consolas,monospace; color:rgba(255,255,255,.4);
                background:rgba(0,0,0,.35); padding:2px 7px; border-radius:999px; border:1px solid rgba(255,255,255,.1); }
   .media .key { position:absolute; top:8px; right:10px; font:10px Consolas,monospace; color:rgba(255,255,255,.55);
                 background:rgba(0,0,0,.35); padding:2px 7px; border-radius:999px; border:1px solid rgba(255,255,255,.1);
                 max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .card .ft { padding-right:86px; margin-top:9px; display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .card .ft { margin-top:9px; display:flex; align-items:baseline; gap:8px; min-width:0; }
   .card .nm { font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .card:hover .nm { color:var(--accent2); }
+  .tile:hover .nm { color:var(--accent2); }
   .card .row { display:flex; gap:4px; flex-wrap:wrap; margin-top:5px; min-height:18px; }
   .b { font-size:10px; padding:1px 7px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
   .b.tag { border-style:dashed; color:var(--faint); }
@@ -342,8 +346,8 @@ function render() {
   const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   slice.forEach((it, i) => {
     const n = (page - 1) * PAGE_SIZE + i + 1;
-    const c = document.createElement('button');
-    c.type = 'button';
+    const c = document.createElement('a');
+    c.href = detailURL(g, it);
     c.className = 'card';
     const nm = nameOf(g, it);
     const badges = it.badges.map(b => '<span class="b">' + ui.badges[b] + '</span>').join('') +
@@ -354,20 +358,23 @@ function render() {
     c.innerHTML =
       '<div class="media">' + cv +
       '<span class="no">' + String(n).padStart(2, '0') + '</span>' +
-      '<span class="key">' + it.key + '</span>' +
-      '<div class="hover"><span>' + ui.copy + ' ⧉</span></div></div>' +
+      '<span class="key">' + it.key + '</span></div>' +
       '<div class="ft"><span class="nm">' + nm + '</span></div>' +
       '<div class="row">' + badges + '</div>';
     c.title = nm + ' · ' + description(g, it) + ' · ' + g.id + '/' + it.key;
-    c.onclick = () => copyPrompt(g, it);
+    c.setAttribute('aria-label', nm + ' · ' + g.id + '/' + it.key);
     const tile = document.createElement('div');
     tile.className = 'tile';
-    const detail = document.createElement('a');
-    detail.href = detailURL(g, it);
-    detail.className = 'detail-link';
-    detail.textContent = ui.detail + ' ↗';
-    detail.setAttribute('aria-label', ui.detail + ' · ' + nm);
-    tile.append(c, detail);
+    const layer = document.createElement('div');
+    layer.className = 'copy-layer';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy-prompt';
+    copy.textContent = ui.copy + ' ⧉';
+    copy.setAttribute('aria-label', ui.copy + ' · ' + nm);
+    copy.onclick = () => copyPrompt(g, it);
+    layer.appendChild(copy);
+    tile.append(c, layer);
     grid.appendChild(tile);
     const cvs = c.querySelector('canvas');
     if (cvs) watchThumb(cvs);

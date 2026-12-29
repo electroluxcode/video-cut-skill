@@ -91,6 +91,51 @@ def check_filters(page):
     page.set_viewport_size({"width": 1280, "height": 760})
 
 
+def check_tile(browser, touch):
+    page = browser.new_page(offline=True, has_touch=touch, viewport={"width":390 if touch else 1120,"height":760})
+    page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText: async text => {
+        sessionStorage.setItem('copied', text);
+        sessionStorage.setItem('count', String(Number(sessionStorage.getItem('count')) + 1));
+      }}
+    })""")
+    url = (ROOT / "web-ui/index.html").as_uri() + "?g=cam&lang=zh&key=push"
+    page.goto(url)
+    tile = page.locator(".tile")
+    assert tile.count() == 1 and not page.locator(".detail-link").count()
+    assert "查看详情" not in tile.inner_text()
+    link = tile.locator("a.card")
+    button = tile.locator("button.copy-prompt")
+    if not touch:
+        tile.hover()
+    page.wait_for_function("getComputedStyle(document.querySelector('.copy-layer')).opacity === '1'")
+    expected = link.get_attribute("href")
+    button.tap() if touch else button.click()
+    assert page.url == url
+    assert page.evaluate("sessionStorage.getItem('copied')").endswith(expected)
+    for selector in [".media", ".nm", ".b.tag"]:
+        spot = link.locator(selector).first
+        position = {"x":5, "y":42} if selector == ".media" else None
+        if touch:
+            spot.tap(position=position)
+        else:
+            spot.click(position=position)
+        page.wait_for_url(expected)
+        assert page.locator("#id").inner_text() == "cam/push"
+        assert page.evaluate("sessionStorage.getItem('count')") == "1"
+        page.goto(url)
+    if not touch:
+        link.focus()
+        page.keyboard.press("Tab")
+        assert button.evaluate("b => b === document.activeElement")
+        page.keyboard.press("Enter")
+        assert page.evaluate("sessionStorage.getItem('count')") == "2"
+        link.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_url(expected)
+    page.close()
+
+
 def check_detail(page):
     source = (ROOT / "web-ui/detail.html").as_uri()
     for group, key in [("cam","push"), ("fx","chroma"), ("trans","irisOpen"), ("enter","cut"), ("exit","cut")]:
@@ -156,6 +201,8 @@ def check():
         page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
         page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
         page.context.set_offline(True)
+        check_tile(browser, False)
+        check_tile(browser, True)
         check_filters(page)
         check_detail(page)
         page.goto((ROOT / "viewer.html").as_uri() + "?g=layout&s=hrCurse&q=xdRipple&a=0&t=calm")
@@ -175,12 +222,14 @@ def check():
             assert f"lang={lang}" in page.url and "t=calm" in page.url and "a=0" in page.url
             assert page.locator("#q").input_value() == "xdRipple"
             assert page.locator(".nm").inner_text() == title
-            page.locator(".card").click()
+            page.locator(".tile").hover()
+            page.locator(".copy-prompt").click()
+            assert page.locator("#toast.show.success").is_visible()
             prompt = page.evaluate("window.copied")
             assert title in prompt and "--technique layout/xdRipple" in prompt
             preview = browser.new_page(offline=True)
             preview.goto(prompt.split()[-1])
-            assert page.locator(".detail-link").get_attribute("href") == preview.url
+            assert page.locator(".card").get_attribute("href") == preview.url
             assert preview.locator("h1").all_text_contents() == [title]
             assert preview.locator("canvas").count() == 1 and not preview.locator("#grid,aside").count()
             assert preview.locator("#source code").inner_text() in prompt
@@ -228,7 +277,7 @@ def check():
         page.locator("#q").fill("barcode")
         page.locator('[data-group="decor"]').click()
         page.locator('[data-t="calm"]').click()
-        page.locator('.card:has(canvas[data-k="barcode"])').click()
+        page.locator('.tile:has(canvas[data-k="barcode"]) .copy-prompt').click()
         prompt = page.evaluate("window.copied")
         selected = re.search(r"--technique ([A-Za-z0-9_/-]+)", prompt).group(1)
         assert selected == "decor/barcode"
