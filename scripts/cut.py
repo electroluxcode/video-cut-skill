@@ -147,11 +147,11 @@ def edit(args):
         if (out / name).exists():
             raise ValueError(f"已保留 {out / name}，请另选 --output-dir")
     sources = [media.probe(p) for p in inputs]
-    limit = args.max_shots
-    if limit is None and (demo or (full_frame and group == "trans")):
-        limit = 3
-    shot_seconds = args.shot_seconds or (1.5 if demo else None)
-    shots = media.timeline(sources, not args.keep_silence, shot_seconds, limit)
+    if demo:
+        shots = media.demo_timeline(group, args.shot_seconds)[:args.max_shots]
+    else:
+        limit = args.max_shots or (3 if full_frame and group == "trans" else None)
+        shots = media.timeline(sources, not args.keep_silence, args.shot_seconds, limit)
     if full_frame and group == "trans" and len(shots) < 2:
         raise ValueError("转场至少需要两个镜头，请提供两个片段或含明显切点的视频")
     aspect = args.aspect or ("9:16" if sources and sources[0]["height"] > sources[0]["width"] else "16:9")
