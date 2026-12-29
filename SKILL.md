@@ -1,6 +1,8 @@
 ---
 name: video-cut-skill
 description: 自动剪辑本地视频，精简长静音、按镜头节选、拼接多段素材，叠加字幕或制作动态文字，输出 MP4、GIF 和剪辑时间线。可直接执行从剪辑技巧库复制的 --technique 分组/编号 剪辑指令，也可检索和预览手法。
+metadata:
+  version: "0.2.0"
 ---
 
 # video-cut
